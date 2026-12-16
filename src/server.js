@@ -64,8 +64,12 @@ function readJsonBody(req) {
 
 function isLocalHostHeader(hostHeader) {
   if (!hostHeader) return false;
-  const hostOnly = hostHeader.split(':')[0].toLowerCase();
-  return hostOnly === '127.0.0.1' || hostOnly === 'localhost';
+  try {
+    const parsed = new URL(`http://${hostHeader}`);
+    return parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost' || parsed.hostname === '[::1]';
+  } catch {
+    return false;
+  }
 }
 
 function isLocalOrigin(originHeader) {
@@ -258,8 +262,15 @@ export function createAppServer({ catalogPath = path.join(ROOT_DIR, 'catalog.jso
         if (!repoUrl || !name) {
           return sendJson(res, 400, { error: 'กรุณาระบุ repoUrl และ name' });
         }
-        const { safeUrl } = parseGitHubRepo(repoUrl);
-        const safeBranch = validateBranchName(branch);
+        let safeUrl, safeBranch, baseId;
+        try {
+          safeUrl = parseGitHubRepo(repoUrl).safeUrl;
+          safeBranch = validateBranchName(branch);
+          const rawId = name.toLowerCase().replace(/[^a-z0-9-_]/g, '-').replace(/^-+/, '');
+          baseId = assertSafeSkillId(rawId || `skill-${Date.now().toString(36)}`);
+        } catch (valErr) {
+          return sendJson(res, 400, { error: valErr.message });
+        }
 
         const catalog = loadCatalog(catalogPath);
         const cleanUrl = safeUrl.toLowerCase();
@@ -267,8 +278,6 @@ export function createAppServer({ catalogPath = path.join(ROOT_DIR, 'catalog.jso
           return sendJson(res, 409, { error: 'สกิลนี้อยู่ใน catalog.json แล้ว' });
         }
 
-        const rawId = name.toLowerCase().replace(/[^a-z0-9-_]/g, '-').replace(/^-+/, '');
-        const baseId = rawId || `skill-${Date.now().toString(36)}`;
         const uniqueId = catalog.skills.some((s) => s.id === baseId) ? `${baseId}-${Date.now().toString(36).slice(-4)}` : baseId;
         assertSafeSkillId(uniqueId);
 
@@ -309,11 +318,15 @@ export function createAppServer({ catalogPath = path.join(ROOT_DIR, 'catalog.jso
         if (!repoUrl || !name) {
           return sendJson(res, 400, { error: 'กรุณาระบุ repoUrl และ name' });
         }
-        const { safeUrl } = parseGitHubRepo(repoUrl);
-        const safeBranch = validateBranchName(branch);
-
-        const rawId = name.toLowerCase().replace(/[^a-z0-9-_]/g, '-').replace(/^-+/, '');
-        const baseId = assertSafeSkillId(rawId || `skill-${Date.now().toString(36)}`);
+        let safeUrl, safeBranch, baseId;
+        try {
+          safeUrl = parseGitHubRepo(repoUrl).safeUrl;
+          safeBranch = validateBranchName(branch);
+          const rawId = name.toLowerCase().replace(/[^a-z0-9-_]/g, '-').replace(/^-+/, '');
+          baseId = assertSafeSkillId(rawId || `skill-${Date.now().toString(36)}`);
+        } catch (valErr) {
+          return sendJson(res, 400, { error: valErr.message });
+        }
         const structure = await inspectGitHubRepoStructure(safeUrl, safeBranch, baseId);
         if (!structure.valid) {
           return sendJson(res, 422, { error: structure.reason || 'ไม่พบไฟล์ SKILL.md ใน Repo นี้' });

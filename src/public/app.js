@@ -461,7 +461,7 @@ async function runSync(changes, modalTitleText) {
     state.updates = {};
   } catch (err) {
     title.textContent = 'เกิดข้อผิดพลาด';
-    body.innerHTML = `<p style="color:var(--rem-fg);">เกิดข้อผิดพลาด: ${err.message}</p>`;
+    body.innerHTML = `<p style="color:var(--rem-fg);">เกิดข้อผิดพลาด: ${escapeHtml(err.message)}</p>`;
   } finally {
     footer.innerHTML = `<button class="btn btn-accent" id="modalCloseDone">ปิดหน้าต่าง</button>`;
     document.getElementById('modalCloseDone').addEventListener('click', () => {
@@ -710,7 +710,7 @@ async function addTrendingToCatalog(item) {
 
   title.textContent = `เพิ่ม ${item.name} เข้า Catalog`;
   body.innerHTML = `
-    <p>กำลังตรวจสอบโครงสร้างไฟล์ <code>SKILL.md</code> ของ <strong>${item.fullName}</strong>...</p>
+    <p>กำลังตรวจสอบโครงสร้างไฟล์ <code>SKILL.md</code> ของ <strong>${escapeHtml(item.fullName)}</strong>...</p>
     <div class="progress-track"><div class="progress-bar-indeterminate"></div></div>
   `;
   footer.innerHTML = '';
@@ -744,10 +744,10 @@ async function addTrendingToCatalog(item) {
     renderDiscover();
 
     title.textContent = 'เพิ่มเข้า Catalog สำเร็จ';
-    body.innerHTML = `<p style="color:var(--add-fg); font-weight:600;">✓ เพิ่ม <strong>${data.skill.name}</strong> (${data.skill.strategy}) เข้า <code>catalog.json</code> เรียบร้อยแล้ว</p>`;
+    body.innerHTML = `<p style="color:var(--add-fg); font-weight:600;">✓ เพิ่ม <strong>${escapeHtml(data.skill.name)}</strong> (${escapeHtml(data.skill.strategy)}) เข้า <code>catalog.json</code> เรียบร้อยแล้ว</p>`;
   } catch (err) {
     title.textContent = 'ไม่สามารถเพิ่มเข้า Catalog ได้';
-    body.innerHTML = `<p style="color:var(--rem-fg);">${err.message}</p>`;
+    body.innerHTML = `<p style="color:var(--rem-fg);">${escapeHtml(err.message)}</p>`;
   } finally {
     footer.innerHTML = `<button class="btn btn-accent" id="trendCloseBtn">ปิดหน้าต่าง</button>`;
     document.getElementById('trendCloseBtn').addEventListener('click', () => modal.classList.remove('open'));
@@ -764,7 +764,7 @@ async function quickInstallTrending(item) {
 
   title.textContent = `ติดตั้ง ${item.name} ลงทุก AI`;
   body.innerHTML = `
-    <p>กำลังดึงไฟล์จาก <strong>${item.fullName}</strong> และติดตั้งลง AI ทั้ง ${state.agents.length} ค่ายในเครื่อง...</p>
+    <p>กำลังดึงไฟล์จาก <strong>${escapeHtml(item.fullName)}</strong> และติดตั้งลง AI ทั้ง ${state.agents.length} ค่ายในเครื่อง...</p>
     <div class="progress-track"><div class="progress-bar-indeterminate"></div></div>
   `;
   footer.innerHTML = '';
@@ -797,7 +797,7 @@ async function quickInstallTrending(item) {
     `;
   } catch (err) {
     title.textContent = 'ติดตั้งไม่สำเร็จ';
-    body.innerHTML = `<p style="color:var(--rem-fg);">${err.message}</p>`;
+    body.innerHTML = `<p style="color:var(--rem-fg);">${escapeHtml(err.message)}</p>`;
   } finally {
     footer.innerHTML = `<button class="btn btn-accent" id="trendInstallClose">ปิดหน้าต่าง</button>`;
     document.getElementById('trendInstallClose').addEventListener('click', () => modal.classList.remove('open'));

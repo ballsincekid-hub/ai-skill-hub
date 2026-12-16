@@ -52,8 +52,8 @@ export function writeHubState(skillsDir, state) {
 }
 
 /**
- * Ensures SKILL.md has valid YAML frontmatter with non-empty `name` and `description`.
- * Preserves existing non-empty `name` and multi-line YAML descriptions.
+ * Ensures SKILL.md has valid YAML frontmatter with `name` matching `folderName`
+ * and a non-empty `description` (preserving multiline YAML descriptions).
  */
 export function normalizeSkillFrontmatter(content, folderName, fallbackDesc = 'Curated AI skill.') {
   const normalizedLineEndings = content.replace(/\r\n/g, '\n');

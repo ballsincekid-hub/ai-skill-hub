@@ -52,6 +52,35 @@ test('GET /api/state returns detected agents, categories, skills, and matrix', a
       body: JSON.stringify({ changes: [] })
     });
     assert.equal(okSync.status, 200);
+
+    // Real uninstall flow via POST /api/sync
+    const installedSkillDir = path.join(tmpHome, '.cursor', 'skills', 'impeccable');
+    fs.mkdirSync(installedSkillDir, { recursive: true });
+    fs.writeFileSync(path.join(installedSkillDir, 'SKILL.md'), '---\nname: impeccable\ndescription: test\n---\n');
+    const uninstallRes = await fetch(`http://127.0.0.1:${port}/api/sync`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ changes: [{ skillId: 'impeccable', agentId: 'cursor', action: 'uninstall' }] })
+    });
+    assert.equal(uninstallRes.status, 200);
+    const uninstallData = await uninstallRes.json();
+    assert.equal(uninstallData.results[0].ok, true);
+    assert.equal(fs.existsSync(installedSkillDir), false);
+
+    // POST /api/catalog/add returns 400 on invalid repoUrl or branch
+    const badRepoAdd = await fetch(`http://127.0.0.1:${port}/api/catalog/add`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ repoUrl: 'file:///etc/passwd', branch: 'main', name: 'evil' })
+    });
+    assert.equal(badRepoAdd.status, 400);
+
+    const badBranchAdd = await fetch(`http://127.0.0.1:${port}/api/catalog/add`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ repoUrl: 'https://github.com/obra/superpowers', branch: '--evil', name: 'evil' })
+    });
+    assert.equal(badBranchAdd.status, 400);
   } finally {
     await new Promise((resolve) => server.close(resolve));
     fs.rmSync(tmpHome, { recursive: true, force: true });
