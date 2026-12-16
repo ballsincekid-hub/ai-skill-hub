@@ -135,6 +135,26 @@ async function copyDirFiltered(src, dest) {
   });
 }
 
+async function renameWithWindowsFallback(src, dest) {
+  const delays = [80, 200, 400];
+  for (let i = 0; i <= delays.length; i++) {
+    try {
+      await fsp.rename(src, dest);
+      return;
+    } catch (err) {
+      const isWinLock = err && (err.code === 'EPERM' || err.code === 'EBUSY' || err.code === 'EACCES');
+      if (!isWinLock) throw err;
+      if (i < delays.length) {
+        await new Promise((r) => setTimeout(r, delays[i]));
+      } else {
+        // Fallback when Windows Defender / IDE file watcher locks directory rename
+        await fsp.cp(src, dest, { recursive: true, force: true });
+        return;
+      }
+    }
+  }
+}
+
 async function atomicReplaceDir(srcDir, destDir, normalizeFolderName, fallbackDesc) {
   const parent = path.dirname(destDir);
   await fsp.mkdir(parent, { recursive: true });
@@ -150,22 +170,25 @@ async function atomicReplaceDir(srcDir, destDir, normalizeFolderName, fallbackDe
 
     const hadTarget = exists(destDir);
     if (hadTarget) {
-      await fsp.rename(destDir, backupDir);
+      await renameWithWindowsFallback(destDir, backupDir);
+      if (exists(destDir)) {
+        await fsp.rm(destDir, { recursive: true, force: true });
+      }
     }
     try {
-      await fsp.rename(stagingDir, destDir);
+      await renameWithWindowsFallback(stagingDir, destDir);
       if (hadTarget && exists(backupDir)) {
-        await fsp.rm(backupDir, { recursive: true, force: true });
+        await fsp.rm(backupDir, { recursive: true, force: true }).catch(() => {});
       }
     } catch (swapErr) {
       if (hadTarget && exists(backupDir) && !exists(destDir)) {
-        await fsp.rename(backupDir, destDir);
+        await renameWithWindowsFallback(backupDir, destDir).catch(() => {});
       }
       throw swapErr;
     }
   } finally {
     if (exists(stagingDir)) {
-      await fsp.rm(stagingDir, { recursive: true, force: true });
+      await fsp.rm(stagingDir, { recursive: true, force: true }).catch(() => {});
     }
   }
 }
