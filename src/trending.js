@@ -26,7 +26,7 @@ export async function fetchTrendingSkills(period = 'week', { forceRefresh = fals
   }
 
   const sinceDate = getTrendingQueryDate(validPeriod);
-  const query = `(topic:agent-skills OR topic:claude-skills OR topic:ai-skills OR "SKILL.md" in:readme) created:>=${sinceDate}`;
+  const query = `topic:agent-skills created:>=${sinceDate}`;
   const url = `https://api.github.com/search/repositories?q=${encodeURIComponent(query)}&sort=stars&order=desc&per_page=10`;
 
   const res = await fetch(url, {
