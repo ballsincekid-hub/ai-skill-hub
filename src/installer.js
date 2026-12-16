@@ -330,10 +330,26 @@ export async function installSkillForAgent(skill, agent, repoDir, commitSha) {
         );
       }
 
-      // Normalize SKILL.md inside packSkillsDir (supports flat or nested category folders)
-      const packSkillsPath = resolveInside(pluginDest, skill.packSkillsDir);
-      for (const found of findSkillDirs(packSkillsPath)) {
-        normalizeSkillFolder(found.dir, found.name, skill.description);
+      // Ensure skills/ at plugin root contains flat <subSkillName>/SKILL.md for Antigravity
+      const packSkillsPath = resolveInside(repoDir, skill.packSkillsDir);
+      const destSkillsRoot = path.join(pluginDest, 'skills');
+      const foundSkills = findSkillDirs(packSkillsPath);
+      const hasNestedSkills = foundSkills.some((f) => path.dirname(f.dir) !== packSkillsPath);
+
+      if (hasNestedSkills) {
+        await fsp.rm(destSkillsRoot, { recursive: true, force: true });
+        await fsp.mkdir(destSkillsRoot, { recursive: true });
+        for (const found of foundSkills) {
+          assertSafeSkillId(found.name);
+          const flatDest = resolveInside(destSkillsRoot, found.name);
+          await copyDirFiltered(found.dir, flatDest);
+          normalizeSkillFolder(flatDest, found.name, skill.description);
+        }
+      } else {
+        const destPackSkills = resolveInside(pluginDest, skill.packSkillsDir);
+        for (const found of findSkillDirs(destPackSkills)) {
+          normalizeSkillFolder(found.dir, found.name, skill.description);
+        }
       }
       installedPaths.push(pluginDest);
     } else {
