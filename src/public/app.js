@@ -544,24 +544,20 @@ document.querySelectorAll('#trendingPeriodPills .pill').forEach((btn) => {
   btn.addEventListener('click', () => {
     state.trendingPeriod = btn.dataset.period;
     state.ghSearchData = null;
-    document.getElementById('ghSearchInput').value = '';
-    document.getElementById('ghClearSearchBtn').style.display = 'none';
     document.querySelectorAll('#trendingPeriodPills .pill').forEach((p) => p.classList.toggle('active', p.dataset.period === state.trendingPeriod));
     loadTrending(state.trendingPeriod, false);
   });
 });
 
 document.getElementById('trendingRefreshBtn').addEventListener('click', () => {
-  if (state.ghSearchData) {
-    runGitHubSearch();
-  } else {
-    loadTrending(state.trendingPeriod, true);
-  }
+  loadTrending(state.trendingPeriod, true);
 });
 
 async function loadTrending(period, forceRefresh) {
   const listEl = document.getElementById('discoverList');
   const metaEl = document.getElementById('discoverMeta');
+  document.getElementById('trendingHeaderBar').style.display = 'flex';
+  document.getElementById('searchHeaderBar').style.display = 'none';
   listEl.innerHTML = `<div class="trending-card" style="justify-content:center; color:var(--muted);">⏳ กำลังดึง Top 10 จาก GitHub...</div>`;
 
   try {
@@ -569,7 +565,7 @@ async function loadTrending(period, forceRefresh) {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'โหลดข้อมูลไม่สำเร็จ');
     state.trendingData = data;
-    metaEl.textContent = `Trending ตั้งแต่ ${data.sinceDate} · พบ ${data.items.length} อันดับ`;
+    metaEl.textContent = `สร้างตั้งแต่ ${data.sinceDate} · ${data.items.length} อันดับ`;
     renderDiscover();
   } catch (err) {
     listEl.innerHTML = `<div class="trending-card" style="color:var(--rem-fg);">เกิดข้อผิดพลาด: ${err.message}</div>`;
@@ -579,8 +575,12 @@ async function loadTrending(period, forceRefresh) {
 function renderDiscover() {
   const listEl = document.getElementById('discoverList');
   if (state.ghSearchData) {
+    document.getElementById('trendingHeaderBar').style.display = 'none';
+    document.getElementById('searchHeaderBar').style.display = 'flex';
     renderGitHubSkillList(listEl, state.ghSearchData.items || [], `ไม่พบสกิล AI ที่ตรงกับ "${state.ghSearchData.keyword}"`);
   } else {
+    document.getElementById('trendingHeaderBar').style.display = 'flex';
+    document.getElementById('searchHeaderBar').style.display = 'none';
     renderGitHubSkillList(listEl, state.trendingData?.items || [], 'ไม่พบสกิลใหม่ในช่วงเวลานี้บน GitHub');
   }
 }
@@ -590,12 +590,10 @@ document.getElementById('ghSearchInput').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') runGitHubSearch();
 });
 
-document.getElementById('ghClearSearchBtn').addEventListener('click', () => {
+document.getElementById('ghBackToTrendingBtn').addEventListener('click', () => {
   state.ghSearchData = null;
   document.getElementById('ghSearchInput').value = '';
-  document.getElementById('ghClearSearchBtn').style.display = 'none';
   if (state.trendingData) {
-    document.getElementById('discoverMeta').textContent = `Trending ตั้งแต่ ${state.trendingData.sinceDate} · พบ ${state.trendingData.items.length} อันดับ`;
     renderDiscover();
   } else {
     loadTrending(state.trendingPeriod, false);
@@ -605,11 +603,14 @@ document.getElementById('ghClearSearchBtn').addEventListener('click', () => {
 async function runGitHubSearch() {
   const q = document.getElementById('ghSearchInput').value.trim();
   const listEl = document.getElementById('discoverList');
-  const metaEl = document.getElementById('discoverMeta');
+  const headingEl = document.getElementById('searchResultHeading');
+  const metaEl = document.getElementById('searchMeta');
   if (!q) return;
 
-  document.getElementById('ghClearSearchBtn').style.display = 'inline-block';
-  document.querySelectorAll('#trendingPeriodPills .pill').forEach((p) => p.classList.remove('active'));
+  document.getElementById('trendingHeaderBar').style.display = 'none';
+  document.getElementById('searchHeaderBar').style.display = 'flex';
+  headingEl.textContent = `ผลการค้นหาทั่ว GitHub: "${q}"`;
+  metaEl.textContent = '';
   listEl.innerHTML = `<div class="trending-card" style="justify-content:center; color:var(--muted);">⏳ กำลังค้นหา "${q}" บน GitHub...</div>`;
 
   try {
@@ -617,7 +618,7 @@ async function runGitHubSearch() {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'ค้นหาไม่สำเร็จ');
     state.ghSearchData = data;
-    metaEl.textContent = `ผลการค้นหา "${q}" · พบ ${data.totalCount.toLocaleString()} Repo (แสดง Top ${data.items.length})`;
+    metaEl.textContent = `พบทั้งหมด ${data.totalCount.toLocaleString()} Repo (แสดง Top ${data.items.length})`;
     renderDiscover();
   } catch (err) {
     listEl.innerHTML = `<div class="trending-card" style="color:var(--rem-fg);">เกิดข้อผิดพลาด: ${err.message}</div>`;
