@@ -233,7 +233,9 @@ export async function inspectGitHubRepoStructure(repoUrl, branch = 'main', skill
     }
   });
   if (!res.ok) {
-    throw new Error(`ไม่สามารถอ่านโครงสร้าง Repo ได้ (${res.status})`);
+    const err = new Error(`ไม่สามารถอ่านโครงสร้าง Repo ได้ (${res.status})`);
+    err.statusCode = res.status === 404 ? 404 : 422;
+    throw err;
   }
   const data = await res.json();
   const paths = (data.tree || []).map((item) => item.path);

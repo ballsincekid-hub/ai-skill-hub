@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import fsp from 'node:fs/promises';
 import path from 'node:path';
 
 const STATE_FILENAME = '.ai-skill-hub.json';
@@ -127,44 +128,44 @@ function findSkillDirs(rootDir) {
   walk(rootDir);
   return results;
 }
-function copyDirFiltered(src, dest) {
-  fs.cpSync(src, dest, {
+async function copyDirFiltered(src, dest) {
+  await fsp.cp(src, dest, {
     recursive: true,
     filter: (sourcePath) => path.basename(sourcePath) !== '.git'
   });
 }
 
-function atomicReplaceDir(srcDir, destDir, normalizeFolderName, fallbackDesc) {
+async function atomicReplaceDir(srcDir, destDir, normalizeFolderName, fallbackDesc) {
   const parent = path.dirname(destDir);
-  fs.mkdirSync(parent, { recursive: true });
+  await fsp.mkdir(parent, { recursive: true });
   const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   const stagingDir = `${destDir}.staging-${suffix}`;
   const backupDir = `${destDir}.backup-${suffix}`;
 
   try {
-    copyDirFiltered(srcDir, stagingDir);
+    await copyDirFiltered(srcDir, stagingDir);
     if (normalizeFolderName) {
       normalizeSkillFolder(stagingDir, normalizeFolderName, fallbackDesc);
     }
 
     const hadTarget = exists(destDir);
     if (hadTarget) {
-      fs.renameSync(destDir, backupDir);
+      await fsp.rename(destDir, backupDir);
     }
     try {
-      fs.renameSync(stagingDir, destDir);
+      await fsp.rename(stagingDir, destDir);
       if (hadTarget && exists(backupDir)) {
-        fs.rmSync(backupDir, { recursive: true, force: true });
+        await fsp.rm(backupDir, { recursive: true, force: true });
       }
     } catch (swapErr) {
       if (hadTarget && exists(backupDir) && !exists(destDir)) {
-        fs.renameSync(backupDir, destDir);
+        await fsp.rename(backupDir, destDir);
       }
       throw swapErr;
     }
   } finally {
     if (exists(stagingDir)) {
-      fs.rmSync(stagingDir, { recursive: true, force: true });
+      await fsp.rm(stagingDir, { recursive: true, force: true });
     }
   }
 }
@@ -273,9 +274,9 @@ export function inspectMatrix(catalog, detectedAgents) {
 }
 
 /**
- * Installs a skill from a fetched temporary repo directory to a specific agent.
+ * Installs a skill from a fetched temporary repo directory to a specific agent (non-blocking).
  */
-export function installSkillForAgent(skill, agent, repoDir, commitSha) {
+export async function installSkillForAgent(skill, agent, repoDir, commitSha) {
   assertSafeSkillId(skill.id);
   const installedPaths = [];
 
@@ -289,17 +290,17 @@ export function installSkillForAgent(skill, agent, repoDir, commitSha) {
       throw new Error(`Source subpath "${subpath}" not found in repo for ${skill.id}`);
     }
     const destDir = resolveInside(agent.skillsDir, skill.id);
-    atomicReplaceDir(srcDir, destDir, skill.id, skill.description);
+    await atomicReplaceDir(srcDir, destDir, skill.id, skill.description);
     installedPaths.push(destDir);
   } else if (skill.strategy === 'pack') {
     if (agent.id === 'antigravity' && agent.pluginsDir) {
       const pluginDest = resolveInside(agent.pluginsDir, skill.id);
-      atomicReplaceDir(repoDir, pluginDest, null, skill.description);
+      await atomicReplaceDir(repoDir, pluginDest, null, skill.description);
 
       // Ensure plugin.json exists for Antigravity
       const pluginJsonPath = path.join(pluginDest, 'plugin.json');
       if (!exists(pluginJsonPath)) {
-        fs.writeFileSync(
+        await fsp.writeFile(
           pluginJsonPath,
           JSON.stringify({ name: skill.id, version: '1.0.0', description: skill.description || skill.name }, null, 2),
           'utf8'
@@ -321,7 +322,7 @@ export function installSkillForAgent(skill, agent, repoDir, commitSha) {
       for (const sub of subSkills) {
         assertSafeSkillId(sub.name);
         const subDest = resolveInside(agent.skillsDir, sub.name);
-        atomicReplaceDir(sub.dir, subDest, sub.name, skill.description);
+        await atomicReplaceDir(sub.dir, subDest, sub.name, skill.description);
         installedPaths.push(subDest);
       }
     }
@@ -339,9 +340,9 @@ export function installSkillForAgent(skill, agent, repoDir, commitSha) {
 }
 
 /**
- * Cleanly uninstalls a skill (and all sub-skills for packs) for a specific agent.
+ * Cleanly uninstalls a skill (and all sub-skills for packs) for a specific agent (non-blocking).
  */
-export function uninstallSkillForAgent(skill, agent) {
+export async function uninstallSkillForAgent(skill, agent) {
   const hubState = readHubState(agent.skillsDir);
   const managedEntry = hubState.managed[skill.id];
   const pathsToRemove = new Set();
@@ -370,7 +371,7 @@ export function uninstallSkillForAgent(skill, agent) {
   const removed = [];
   for (const target of pathsToRemove) {
     if (exists(target)) {
-      fs.rmSync(target, { recursive: true, force: true });
+      await fsp.rm(target, { recursive: true, force: true });
       removed.push(target);
     }
   }

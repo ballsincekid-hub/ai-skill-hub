@@ -24,7 +24,7 @@ test('normalizeSkillFrontmatter adds or fixes name and description', () => {
   assert.match(fixed2, /description: "Fallback"/);
 });
 
-test('installSkillForAgent and uninstallSkillForAgent preserve unrelated skills', () => {
+test('installSkillForAgent and uninstallSkillForAgent preserve unrelated skills', async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hub-install-'));
   try {
     const skillsDir = path.join(tmp, '.codex', 'skills');
@@ -49,11 +49,11 @@ test('installSkillForAgent and uninstallSkillForAgent preserve unrelated skills'
       knownPackSkills: ['sub-a', 'sub-b']
     };
 
-    installSkillForAgent(skill, agent, repoDir, 'abc123');
+    await installSkillForAgent(skill, agent, repoDir, 'abc123');
     assert.ok(fs.existsSync(path.join(skillsDir, 'sub-a', 'SKILL.md')));
     assert.ok(fs.existsSync(path.join(skillsDir, 'sub-b', 'SKILL.md')));
 
-    uninstallSkillForAgent(skill, agent);
+    await uninstallSkillForAgent(skill, agent);
     assert.ok(!fs.existsSync(path.join(skillsDir, 'sub-a')));
     assert.ok(!fs.existsSync(path.join(skillsDir, 'sub-b')));
     assert.ok(fs.existsSync(path.join(unrelatedDir, 'SKILL.md')));

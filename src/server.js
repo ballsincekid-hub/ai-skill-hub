@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
+import fsp from 'node:fs/promises';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
@@ -166,10 +167,10 @@ export function createAppServer({ catalogPath = path.join(ROOT_DIR, 'catalog.jso
               if (change.action === 'install' || change.action === 'update') {
                 const key = `${skill.repoUrl}#${skill.branch}`;
                 const { repoDir, commitSha } = fetchedRepos.get(key);
-                installSkillForAgent(skill, agent, repoDir, commitSha);
+                await installSkillForAgent(skill, agent, repoDir, commitSha);
                 results.push({ ...change, ok: true, commitSha });
               } else if (change.action === 'uninstall') {
-                uninstallSkillForAgent(skill, agent);
+                await uninstallSkillForAgent(skill, agent);
                 results.push({ ...change, ok: true });
               } else {
                 results.push({ ...change, ok: false, error: `Unknown action: ${change.action}` });
@@ -179,7 +180,7 @@ export function createAppServer({ catalogPath = path.join(ROOT_DIR, 'catalog.jso
             }
           }
         } finally {
-          fs.rmSync(tempRoot, { recursive: true, force: true });
+          await fsp.rm(tempRoot, { recursive: true, force: true });
         }
 
         const state = buildStatePayload(catalogPath, homeDir);
@@ -358,14 +359,14 @@ export function createAppServer({ catalogPath = path.join(ROOT_DIR, 'catalog.jso
           const { repoDir, commitSha } = await fetchRepoToTemp(safeUrl, safeBranch, tempRoot);
           for (const agent of targetAgents) {
             try {
-              installSkillForAgent(tempSkill, agent, repoDir, commitSha);
+              await installSkillForAgent(tempSkill, agent, repoDir, commitSha);
               results.push({ skillId: tempSkill.id, agentId: agent.id, ok: true });
             } catch (err) {
               results.push({ skillId: tempSkill.id, agentId: agent.id, ok: false, error: err.message });
             }
           }
         } finally {
-          fs.rmSync(tempRoot, { recursive: true, force: true });
+          await fsp.rm(tempRoot, { recursive: true, force: true });
         }
 
         const state = buildStatePayload(catalogPath, homeDir);
@@ -384,7 +385,8 @@ export function createAppServer({ catalogPath = path.join(ROOT_DIR, 'catalog.jso
       res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
       fs.createReadStream(filePath).pipe(res);
     } catch (err) {
-      sendJson(res, 500, { error: err.message || 'Internal Server Error' });
+      const status = Number.isInteger(err.statusCode) ? err.statusCode : 500;
+      sendJson(res, status, { error: err.message || 'Internal Server Error' });
     }
   });
 }
