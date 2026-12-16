@@ -115,5 +115,58 @@ export function detectAgents(homeDir = os.homedir()) {
     });
   }
 
+  // 8. ZCode (Z.ai)
+  const zcodeDir = path.join(homeDir, '.zcode');
+  if (exists(zcodeDir)) {
+    detected.push({
+      id: 'zcode',
+      name: 'ZCode (Z.ai)',
+      fullName: 'ZCode / Z.ai',
+      detectPath: zcodeDir,
+      displayPath: '~/.zcode/skills',
+      skillsDir: path.join(zcodeDir, 'skills')
+    });
+  }
+
+  // 9. OpenClaw
+  const openclawDir = path.join(homeDir, '.openclaw');
+  if (exists(openclawDir)) {
+    detected.push({
+      id: 'openclaw',
+      name: 'OpenClaw',
+      fullName: 'OpenClaw',
+      detectPath: openclawDir,
+      displayPath: '~/.openclaw/skills',
+      skillsDir: path.join(openclawDir, 'skills')
+    });
+  }
+
+  // Additional standard SKILL.md agents
+  const extraAgents = [
+    { id: 'cline', name: 'Cline', fullName: 'Cline', parts: ['.cline'], displayPath: '~/.cline/skills' },
+    { id: 'roo', name: 'Roo Code', fullName: 'Roo Code', parts: ['.roo'], displayPath: '~/.roo/skills' },
+    { id: 'kiro', name: 'Kiro', fullName: 'Kiro', parts: ['.kiro'], displayPath: '~/.kiro/skills' },
+    { id: 'trae', name: 'Trae', fullName: 'Trae', parts: ['.trae'], displayPath: '~/.trae/skills' },
+    { id: 'amp', name: 'Amp', fullName: 'Amp', parts: ['.config', 'amp'], displayPath: '~/.config/amp/skills' },
+    { id: 'goose', name: 'Goose', fullName: 'Goose', parts: ['.config', 'goose'], displayPath: '~/.config/goose/skills' },
+    { id: 'augment', name: 'Augment', fullName: 'Augment', parts: ['.augment'], displayPath: '~/.augment/skills' },
+    { id: 'continue', name: 'Continue', fullName: 'Continue', parts: ['.continue'], displayPath: '~/.continue/skills' },
+    { id: 'factory', name: 'Factory Droid', fullName: 'Factory Droid', parts: ['.factory'], displayPath: '~/.factory/skills' }
+  ];
+
+  for (const agent of extraAgents) {
+    const dir = path.join(homeDir, ...agent.parts);
+    if (exists(dir)) {
+      detected.push({
+        id: agent.id,
+        name: agent.name,
+        fullName: agent.fullName,
+        detectPath: dir,
+        displayPath: agent.displayPath,
+        skillsDir: path.join(dir, 'skills')
+      });
+    }
+  }
+
   return detected;
 }

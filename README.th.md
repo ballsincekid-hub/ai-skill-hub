@@ -39,6 +39,9 @@
 | **GitHub Copilot** | `~/.copilot` | `~/.copilot/skills` |
 | **Windsurf** | `~/.codeium/windsurf` | `~/.codeium/windsurf/skills` |
 | **OpenCode** | `~/.config/opencode` | `~/.config/opencode/skills` |
+| **ZCode (Z.ai)** | `~/.zcode` | `~/.zcode/skills` |
+| **OpenClaw** | `~/.openclaw` | `~/.openclaw/skills` |
+| **Cline / Roo Code / Kiro / Trae / Amp / Goose / Augment / Continue / Factory Droid** | `~/.cline`, `~/.roo`, `~/.kiro`, `~/.trae`, `~/.config/amp`, `~/.config/goose`, `~/.augment`, `~/.continue`, `~/.factory` | `<detectPath>/skills` |
 
 ---
 
