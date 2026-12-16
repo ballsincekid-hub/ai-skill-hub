@@ -71,12 +71,38 @@ function getPendingChanges() {
 function toggleCell(skillId, agentId) {
   const cell = state.matrix[skillId]?.[agentId];
   if (cell?.externalMarketplace) {
-    alert(cell.externalHint || 'ติดตั้งผ่าน Marketplace เดิมของ AI ตัวนี้');
+    openExternalPluginModal(skillId, agentId, cell);
     return;
   }
   state.draft[skillId][agentId] = !state.draft[skillId][agentId];
   renderMatrix();
   renderDiffBar();
+}
+
+function openExternalPluginModal(skillId, agentId, cell) {
+  const skill = state.skills.find((s) => s.id === skillId);
+  const agent = state.agents.find((a) => a.id === agentId);
+  const modal = document.getElementById('confirmModal');
+  const title = document.getElementById('modalTitle');
+  const body = document.getElementById('modalBody');
+  const footer = document.getElementById('modalFooter');
+
+  title.textContent = `${skill?.name || skillId} บน ${agent?.name || agentId}`;
+  body.innerHTML = `
+    <p>AI ตัวนี้มีสกิลนี้อยู่แล้วผ่าน <strong>ระบบ Plugin ภายในของตัวโปรแกรมเอง</strong> (ไม่ได้อยู่ในโฟลเดอร์ <code>skills/</code>)</p>
+    <p style="margin-top:8px; color:var(--muted); font-size:13px;">${cell.externalHint || ''}</p>
+    <p style="margin-top:10px;">หากต้องการให้ <strong>ai-skill-hub</strong> ดึงเวอร์ชันล่าสุดจาก GitHub มาลงในโฟลเดอร์ <code>skills/</code> เพื่อจัดการอัปเดต/ถอนผ่านหน้าเว็บนี้แทน สามารถกดปุ่มด้านล่างได้เลยครับ</p>
+  `;
+  footer.innerHTML = `
+    <button class="btn" id="extCloseBtn">ปิด (ใช้ของเดิมต่อไป)</button>
+    <button class="btn btn-accent" id="extInstallBtn">ติดตั้งลง skills/ แทน</button>
+  `;
+  modal.classList.add('open');
+
+  document.getElementById('extCloseBtn').addEventListener('click', () => modal.classList.remove('open'));
+  document.getElementById('extInstallBtn').addEventListener('click', () => {
+    runSync([{ skillId, agentId, action: 'install' }], `ติดตั้ง ${skill?.name || skillId} ลง ${agent?.name || agentId}`);
+  });
 }
 
 function toggleRowAll(skillId) {
@@ -153,9 +179,9 @@ function renderAgentHud() {
     .map(
       (a) => `
       <div class="hud-stat">
-        <div>
-          <div class="hud-stat-name mono">${a.fullName}</div>
-          <div class="hud-stat-path mono">${a.displayPath}</div>
+        <div class="hud-stat-info">
+          <div class="hud-stat-name mono" title="${a.fullName}">${a.fullName}</div>
+          <div class="hud-stat-path mono" title="${a.displayPath}">${a.displayPath}</div>
         </div>
         <div class="led" title="Detected"></div>
       </div>`
@@ -194,9 +220,9 @@ function renderMatrix() {
         .map(
           (a) => `
         <th class="agent-col-header">
-          <button class="col-toggle-btn" data-agent-col="${a.id}" title="คลิกเพื่อติ๊ก/ยกเลิกทั้งคอลัมน์">
+          <button class="col-toggle-btn" data-agent-col="${a.id}" title="คลิกเพื่อเลือก/ยกเลิกทั้งคอลัมน์">
             <span>${a.name}</span>
-            <span class="col-sub">สลับทั้งหมด</span>
+            <span class="col-sub">เลือกทั้งหมด</span>
           </button>
         </th>`
         )
@@ -229,7 +255,7 @@ function renderMatrix() {
               <span>${cat.name}</span>
               <span class="mono" style="font-size:12px; color:var(--muted);">(${catSkills.length})</span>
             </button>
-            <button class="btn btn-sm" data-toggle-cat="${cat.id}">ติ๊กทั้งหมวด</button>
+            <button class="btn btn-sm" data-toggle-cat="${cat.id}">เลือกทั้งหมวด</button>
           </div>
         </td>
       </tr>
@@ -260,7 +286,7 @@ function renderMatrix() {
             </div>
             <div class="skill-desc">${skill.description || ''}</div>
             <div class="skill-row-actions">
-              <button class="btn btn-sm" data-row-all="${skill.id}">ติ๊กทุก AI</button>
+              <button class="btn btn-sm" data-row-all="${skill.id}">เลือกทุก AI</button>
               ${
                 agentsNeedingUpdate.length > 0
                   ? `<button class="update-badge" data-update-skill="${skill.id}">⚡ อัปเดตล่าสุด (${agentsNeedingUpdate.length})</button>`
@@ -274,8 +300,8 @@ function renderMatrix() {
               if (cell?.externalMarketplace) {
                 return `
                   <td class="agent-cell">
-                    <button class="hud-checkbox external" data-ext-skill="${skill.id}" data-ext-agent="${a.id}" title="${cell.externalHint}">✓</button>
-                    <span class="ext-label">Marketplace เดิม</span>
+                    <button class="hud-checkbox external" data-ext-skill="${skill.id}" data-ext-agent="${a.id}" title="มีอยู่แล้วใน Plugin ของ ${a.name} (คลิกเพื่อดูรายละเอียดหรือติดตั้งลง skills/)">✓</button>
+                    <span class="ext-label">ลงผ่าน Plugin</span>
                   </td>`;
               }
               const initial = Boolean(cell?.installed);
