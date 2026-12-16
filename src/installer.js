@@ -87,6 +87,25 @@ function normalizeSkillFolder(skillDir, folderName, fallbackDesc) {
   }
 }
 
+function findSkillDirs(rootDir) {
+  const results = [];
+  if (!exists(rootDir)) return results;
+
+  const walk = (dir) => {
+    if (exists(path.join(dir, 'SKILL.md'))) {
+      results.push({ name: path.basename(dir), dir });
+      return;
+    }
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isDirectory() && entry.name !== '.git') {
+        walk(path.join(dir, entry.name));
+      }
+    }
+  };
+
+  walk(rootDir);
+  return results;
+}
 function copyDirFiltered(src, dest) {
   fs.cpSync(src, dest, {
     recursive: true,
@@ -265,14 +284,10 @@ export function installSkillForAgent(skill, agent, repoDir, commitSha) {
         );
       }
 
-      // Normalize SKILL.md inside packSkillsDir
+      // Normalize SKILL.md inside packSkillsDir (supports flat or nested category folders)
       const packSkillsPath = path.join(pluginDest, skill.packSkillsDir);
-      if (exists(packSkillsPath)) {
-        for (const entry of fs.readdirSync(packSkillsPath, { withFileTypes: true })) {
-          if (entry.isDirectory()) {
-            normalizeSkillFolder(path.join(packSkillsPath, entry.name), entry.name, skill.description);
-          }
-        }
+      for (const found of findSkillDirs(packSkillsPath)) {
+        normalizeSkillFolder(found.dir, found.name, skill.description);
       }
       installedPaths.push(pluginDest);
     } else {
@@ -280,12 +295,10 @@ export function installSkillForAgent(skill, agent, repoDir, commitSha) {
       if (!exists(packSrcRoot)) {
         throw new Error(`Pack directory "${skill.packSkillsDir}" not found in repo for ${skill.id}`);
       }
-      const subDirs = fs.readdirSync(packSrcRoot, { withFileTypes: true }).filter((d) => d.isDirectory());
-      for (const sub of subDirs) {
-        const subSrc = path.join(packSrcRoot, sub.name);
-        if (!exists(path.join(subSrc, 'SKILL.md'))) continue;
+      const subSkills = findSkillDirs(packSrcRoot);
+      for (const sub of subSkills) {
         const subDest = path.join(agent.skillsDir, sub.name);
-        atomicReplaceDir(subSrc, subDest, sub.name, skill.description);
+        atomicReplaceDir(sub.dir, subDest, sub.name, skill.description);
         installedPaths.push(subDest);
       }
     }
