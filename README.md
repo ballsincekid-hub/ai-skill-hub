@@ -23,6 +23,7 @@ If you use multiple AI coding agents on the same machine (Antigravity / Gemini, 
   - Check to install the latest version directly from each skill's upstream GitHub repository.
   - Uncheck to cleanly uninstall (including multi-skill packs like `superpowers` or `ui-ux-pro-max`) without leaving orphaned files or touching unrelated skills.
 - **Frontmatter Compatibility Normalizer:** Automatically ensures `SKILL.md` YAML frontmatter includes valid `name` and `description` fields for cross-agent compatibility.
+- **GitHub Discover (Trending Top 10 & Search):** Browse top 10 trending AI agent skills on GitHub by Day / Week / Month / Year, or search all of GitHub by keyword or `owner/repo` (`topic:agent-skills` + `topic:skills`), then add to your catalog or install immediately.
 - **Update Checker:** Compare installed commit SHAs against upstream GitHub branches with one click.
 
 ---
@@ -76,6 +77,7 @@ ai-skill-hub/
 │   ├── agents.js                   # Global AI agent detector
 │   ├── catalog.js                  # Catalog loader & validator
 │   ├── github-fetcher.js           # Upstream GitHub fetch & SHA checker
+│   ├── trending.js                 # GitHub Trending Top 10, search & repo classifier
 │   ├── installer.js                # Atomic install, frontmatter normalizer, uninstall
 │   └── public/                     # Precision HUD web dashboard (Vanilla HTML/CSS/JS)
 ├── .agents/skills/add-hub-skill/   # Project skill for adding new skills to catalog.json

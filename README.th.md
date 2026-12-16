@@ -23,6 +23,7 @@
   - ติ๊กเพิ่มแล้วกด Save เพื่อดึงเวอร์ชันล่าสุดจาก GitHub ต้นทางมาติดตั้ง
   - ติ๊กออกเพื่อถอนการติดตั้งอย่างสะอาด (รวมถึงสกิลแบบแพ็กอย่าง `superpowers` หรือ `ui-ux-pro-max`) โดยไม่แตะต้องสกิลอื่นของผู้ใช้
 - **ปรับ Frontmatter อัตโนมัติ:** ตรวจสอบและเติม `name` กับ `description` ใน `SKILL.md` ให้ถูกต้องตามมาตรฐานทุกค่าย
+- **หาสกิลจาก GitHub (Trending Top 10 & Search):** ดูอันดับสกิล AI มาแรง Top 10 แยกตาม วัน / สัปดาห์ / เดือน / ปี หรือค้นหาสกิลทั่ว GitHub ด้วยคำค้นหา / `owner/repo` แล้วกดเพิ่มเข้า Catalog หรือติดตั้งลงทุก AI ได้ทันที
 - **เช็คอัปเดตล่าสุด:** เทียบ Commit SHA กับ GitHub ต้นทางได้ในคลิกเดียว
 
 ---
@@ -76,6 +77,7 @@ ai-skill-hub/
 │   ├── agents.js                   # ตัวตรวจจับ AI Agents ในเครื่อง
 │   ├── catalog.js                  # ตัวโหลดและตรวจสอบ catalog.json
 │   ├── github-fetcher.js           # ตัวดึงไฟล์ล่าสุดและเช็ค Commit SHA จาก GitHub
+│   ├── trending.js                 # ตัวดึง Trending Top 10, ค้นหาสกิล และวิเคราะห์โครงสร้าง Repo
 │   ├── installer.js                # ตัวติดตั้งแบบ Atomic, ปรับ Frontmatter และถอนการติดตั้ง
 │   └── public/                     # หน้าเว็บ Precision HUD Dashboard (Vanilla HTML/CSS/JS)
 ├── .agents/skills/add-hub-skill/   # Project Skill สำหรับให้ AI ช่วยเพิ่มสกิลใหม่เข้า catalog.json
