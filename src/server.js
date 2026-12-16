@@ -5,9 +5,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { detectAgents } from './agents.js';
-import { loadCatalog } from './catalog.js';
+import { loadCatalog, validateCatalog } from './catalog.js';
 import { fetchRepoToTemp, getRemoteCommitSha } from './github-fetcher.js';
 import { inspectMatrix, installSkillForAgent, uninstallSkillForAgent } from './installer.js';
+import { fetchTrendingSkills, inspectGitHubRepoStructure } from './trending.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -160,6 +161,124 @@ export function createAppServer({ catalogPath = path.join(ROOT_DIR, 'catalog.jso
         );
 
         return sendJson(res, 200, { updates });
+      }
+
+      // API: GET /api/trending?period=day|week|month|year&refresh=1
+      if (req.method === 'GET' && urlPath === '/api/trending') {
+        const parsedUrl = new URL(req.url, 'http://127.0.0.1');
+        const period = parsedUrl.searchParams.get('period') || 'week';
+        const forceRefresh = parsedUrl.searchParams.get('refresh') === '1';
+        const trending = await fetchTrendingSkills(period, { forceRefresh });
+        const catalog = loadCatalog(catalogPath);
+        const existingUrls = new Set(catalog.skills.map((s) => s.repoUrl.replace(/\.git$/, '').toLowerCase()));
+
+        return sendJson(res, 200, {
+          ...trending,
+          items: trending.items.map((item) => ({
+            ...item,
+            inCatalog: existingUrls.has(item.repoUrl.replace(/\.git$/, '').toLowerCase())
+          }))
+        });
+      }
+
+      // API: POST /api/catalog/add
+      if (req.method === 'POST' && urlPath === '/api/catalog/add') {
+        const body = await readJsonBody(req);
+        const { repoUrl, branch = 'main', name, description, category = 'workflow' } = body;
+        if (!repoUrl || !name) {
+          return sendJson(res, 400, { error: 'กรุณาระบุ repoUrl และ name' });
+        }
+
+        const catalog = loadCatalog(catalogPath);
+        const cleanUrl = repoUrl.replace(/\.git$/, '').toLowerCase();
+        if (catalog.skills.some((s) => s.repoUrl.replace(/\.git$/, '').toLowerCase() === cleanUrl)) {
+          return sendJson(res, 409, { error: 'สกิลนี้อยู่ใน catalog.json แล้ว' });
+        }
+
+        const baseId = name.toLowerCase().replace(/[^a-z0-9-_]/g, '-');
+        const uniqueId = catalog.skills.some((s) => s.id === baseId) ? `${baseId}-${Date.now().toString(36).slice(-4)}` : baseId;
+        const structure = await inspectGitHubRepoStructure(repoUrl, branch, uniqueId);
+        if (!structure.valid) {
+          return sendJson(res, 422, { error: structure.reason || 'ไม่พบไฟล์ SKILL.md ใน Repo นี้' });
+        }
+
+        const targetCat = catalog.categories.some((c) => c.id === category) ? category : catalog.categories[0].id;
+        const newSkill = {
+          id: uniqueId,
+          name,
+          category: targetCat,
+          description: description || `สกิลจาก ${repoUrl}`,
+          repoUrl,
+          branch,
+          strategy: structure.strategy,
+          ...(structure.subpath ? { subpath: structure.subpath } : {}),
+          ...(structure.packSkillsDir ? { packSkillsDir: structure.packSkillsDir } : {}),
+          ...(structure.detectMarkerSkills ? { detectMarkerSkills: structure.detectMarkerSkills } : {}),
+          ...(structure.knownPackSkills ? { knownPackSkills: structure.knownPackSkills } : {}),
+          ...(structure.agentSubpaths ? { agentSubpaths: structure.agentSubpaths } : {}),
+          ...(structure.defaultSubpath ? { defaultSubpath: structure.defaultSubpath } : {})
+        };
+
+        catalog.skills.push(newSkill);
+        validateCatalog(catalog);
+        fs.writeFileSync(catalogPath, JSON.stringify(catalog, null, 2), 'utf8');
+
+        const state = buildStatePayload(catalogPath, homeDir);
+        return sendJson(res, 200, { ok: true, skill: newSkill, state });
+      }
+
+      // API: POST /api/trending/install
+      if (req.method === 'POST' && urlPath === '/api/trending/install') {
+        const body = await readJsonBody(req);
+        const { repoUrl, branch = 'main', name, description, agentIds } = body;
+        if (!repoUrl || !name) {
+          return sendJson(res, 400, { error: 'กรุณาระบุ repoUrl และ name' });
+        }
+
+        const baseId = name.toLowerCase().replace(/[^a-z0-9-_]/g, '-');
+        const structure = await inspectGitHubRepoStructure(repoUrl, branch, baseId);
+        if (!structure.valid) {
+          return sendJson(res, 422, { error: structure.reason || 'ไม่พบไฟล์ SKILL.md ใน Repo นี้' });
+        }
+
+        const tempSkill = {
+          id: baseId,
+          name,
+          description: description || name,
+          repoUrl,
+          branch,
+          strategy: structure.strategy,
+          ...(structure.subpath ? { subpath: structure.subpath } : {}),
+          ...(structure.packSkillsDir ? { packSkillsDir: structure.packSkillsDir } : {}),
+          ...(structure.detectMarkerSkills ? { detectMarkerSkills: structure.detectMarkerSkills } : {}),
+          ...(structure.knownPackSkills ? { knownPackSkills: structure.knownPackSkills } : {}),
+          ...(structure.agentSubpaths ? { agentSubpaths: structure.agentSubpaths } : {}),
+          ...(structure.defaultSubpath ? { defaultSubpath: structure.defaultSubpath } : {})
+        };
+
+        const allAgents = detectAgents(homeDir);
+        const targetAgents = Array.isArray(agentIds) && agentIds.length > 0
+          ? allAgents.filter((a) => agentIds.includes(a.id))
+          : allAgents;
+
+        const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-skill-hub-trend-'));
+        const results = [];
+        try {
+          const { repoDir, commitSha } = await fetchRepoToTemp(repoUrl, branch, tempRoot);
+          for (const agent of targetAgents) {
+            try {
+              installSkillForAgent(tempSkill, agent, repoDir, commitSha);
+              results.push({ skillId: tempSkill.id, agentId: agent.id, ok: true });
+            } catch (err) {
+              results.push({ skillId: tempSkill.id, agentId: agent.id, ok: false, error: err.message });
+            }
+          }
+        } finally {
+          fs.rmSync(tempRoot, { recursive: true, force: true });
+        }
+
+        const state = buildStatePayload(catalogPath, homeDir);
+        return sendJson(res, 200, { ok: true, results, state });
       }
 
       // Static files

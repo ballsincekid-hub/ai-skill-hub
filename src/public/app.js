@@ -7,7 +7,10 @@ const state = {
   updates: {}, // { [skillId]: { remoteSha, hasUpdateMap } }
   search: '',
   activeCategory: 'all',
-  collapsedCategories: new Set()
+  collapsedCategories: new Set(),
+  activeView: 'catalog',
+  trendingPeriod: 'week',
+  trendingData: null
 };
 
 // Theme initialization
@@ -521,5 +524,190 @@ document.getElementById('saveBtn').addEventListener('click', () => {
     runSync(changes, 'กำลังซิงก์สกิล...');
   });
 });
+
+// ==================== TRENDING TOP 10 ====================
+document.querySelectorAll('[data-view-tab]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const view = btn.dataset.viewTab;
+    state.activeView = view;
+    document.querySelectorAll('[data-view-tab]').forEach((b) => b.classList.toggle('active', b.dataset.viewTab === view));
+    document.getElementById('catalogView').style.display = view === 'catalog' ? 'block' : 'none';
+    document.getElementById('trendingView').style.display = view === 'trending' ? 'block' : 'none';
+    if (view === 'trending' && !state.trendingData) {
+      loadTrending(state.trendingPeriod, false);
+    }
+  });
+});
+
+document.querySelectorAll('#trendingPeriodPills .pill').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    state.trendingPeriod = btn.dataset.period;
+    document.querySelectorAll('#trendingPeriodPills .pill').forEach((p) => p.classList.toggle('active', p.dataset.period === state.trendingPeriod));
+    loadTrending(state.trendingPeriod, false);
+  });
+});
+
+document.getElementById('trendingRefreshBtn').addEventListener('click', () => {
+  loadTrending(state.trendingPeriod, true);
+});
+
+async function loadTrending(period, forceRefresh) {
+  const listEl = document.getElementById('trendingList');
+  const metaEl = document.getElementById('trendingMeta');
+  listEl.innerHTML = `<div class="trending-card" style="justify-content:center; color:var(--muted);">⏳ กำลังดึง Top 10 จาก GitHub...</div>`;
+
+  try {
+    const res = await fetch(`/api/trending?period=${encodeURIComponent(period)}&refresh=${forceRefresh ? '1' : '0'}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'โหลดข้อมูลไม่สำเร็จ');
+    state.trendingData = data;
+    metaEl.textContent = `สร้างตั้งแต่ ${data.sinceDate} · พบ ${data.items.length} อันดับ`;
+    renderTrending();
+  } catch (err) {
+    listEl.innerHTML = `<div class="trending-card" style="color:var(--rem-fg);">เกิดข้อผิดพลาด: ${err.message}</div>`;
+  }
+}
+
+function renderTrending() {
+  const listEl = document.getElementById('trendingList');
+  const items = state.trendingData?.items || [];
+  if (items.length === 0) {
+    listEl.innerHTML = `<div class="trending-card" style="justify-content:center; color:var(--muted);">ไม่พบสกิลใหม่ในช่วงเวลานี้บน GitHub</div>`;
+    return;
+  }
+
+  listEl.innerHTML = items
+    .map(
+      (item) => `
+      <div class="trending-card">
+        <div class="trending-left">
+          <div class="trending-rank mono">#${String(item.rank).padStart(2, '0')}</div>
+          <div>
+            <div class="skill-header-line">
+              <span class="skill-name">${item.fullName}</span>
+              <span class="trending-stars mono">★ ${item.stars.toLocaleString()}</span>
+              <a class="repo-link mono" href="${item.repoUrl}" target="_blank" rel="noreferrer">GitHub ↗</a>
+            </div>
+            <div class="skill-desc">${item.description}</div>
+          </div>
+        </div>
+        <div class="trending-actions">
+          ${
+            item.inCatalog
+              ? `<span class="skill-tag mono" style="color:var(--add-fg); border-color:var(--add-fg);">✓ อยู่ใน Catalog แล้ว</span>`
+              : `<button class="btn" data-add-catalog="${item.rank}">+ เพิ่มเข้า Catalog</button>`
+          }
+          <button class="btn btn-accent" data-quick-install="${item.rank}">ติดตั้งลงทุก AI ทันที</button>
+        </div>
+      </div>`
+    )
+    .join('');
+
+  listEl.querySelectorAll('[data-add-catalog]').forEach((btn) => {
+    btn.addEventListener('click', () => addTrendingToCatalog(Number(btn.dataset.addCatalog)));
+  });
+
+  listEl.querySelectorAll('[data-quick-install]').forEach((btn) => {
+    btn.addEventListener('click', () => quickInstallTrending(Number(btn.dataset.quickInstall)));
+  });
+}
+
+async function addTrendingToCatalog(rank) {
+  const item = (state.trendingData?.items || []).find((i) => i.rank === rank);
+  if (!item) return;
+
+  const modal = document.getElementById('confirmModal');
+  const title = document.getElementById('modalTitle');
+  const body = document.getElementById('modalBody');
+  const footer = document.getElementById('modalFooter');
+
+  title.textContent = `เพิ่ม ${item.name} เข้า Catalog`;
+  body.innerHTML = `
+    <p>กำลังตรวจสอบโครงสร้างไฟล์ <code>SKILL.md</code> ของ <strong>${item.fullName}</strong>...</p>
+    <div class="progress-track"><div class="progress-bar-indeterminate"></div></div>
+  `;
+  footer.innerHTML = '';
+  modal.classList.add('open');
+
+  try {
+    const res = await fetch('/api/catalog/add', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        repoUrl: item.repoUrl,
+        branch: item.branch,
+        name: item.name,
+        description: item.description,
+        category: 'workflow'
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'เพิ่มไม่สำเร็จ');
+
+    item.inCatalog = true;
+    if (data.state) applyServerState(data.state);
+    renderTrending();
+
+    title.textContent = 'เพิ่มเข้า Catalog สำเร็จ';
+    body.innerHTML = `<p style="color:var(--add-fg); font-weight:600;">✓ เพิ่ม <strong>${data.skill.name}</strong> (${data.skill.strategy}) เข้า <code>catalog.json</code> เรียบร้อยแล้ว</p>`;
+  } catch (err) {
+    title.textContent = 'ไม่สามารถเพิ่มเข้า Catalog ได้';
+    body.innerHTML = `<p style="color:var(--rem-fg);">${err.message}</p>`;
+  } finally {
+    footer.innerHTML = `<button class="btn btn-accent" id="trendCloseBtn">ปิดหน้าต่าง</button>`;
+    document.getElementById('trendCloseBtn').addEventListener('click', () => modal.classList.remove('open'));
+  }
+}
+
+async function quickInstallTrending(rank) {
+  const item = (state.trendingData?.items || []).find((i) => i.rank === rank);
+  if (!item) return;
+
+  const modal = document.getElementById('confirmModal');
+  const title = document.getElementById('modalTitle');
+  const body = document.getElementById('modalBody');
+  const footer = document.getElementById('modalFooter');
+
+  title.textContent = `ติดตั้ง ${item.name} ลงทุก AI`;
+  body.innerHTML = `
+    <p>กำลังดึงไฟล์จาก <strong>${item.fullName}</strong> และติดตั้งลง AI ทั้ง ${state.agents.length} ค่ายในเครื่อง...</p>
+    <div class="progress-track"><div class="progress-bar-indeterminate"></div></div>
+  `;
+  footer.innerHTML = '';
+  modal.classList.add('open');
+
+  try {
+    const res = await fetch('/api/trending/install', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        repoUrl: item.repoUrl,
+        branch: item.branch,
+        name: item.name,
+        description: item.description
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'ติดตั้งไม่สำเร็จ');
+
+    const results = data.results || [];
+    const okCount = results.filter((r) => r.ok).length;
+    if (data.state) applyServerState(data.state);
+
+    title.textContent = 'ติดตั้งเสร็จสมบูรณ์';
+    body.innerHTML = `
+      <p style="color:var(--add-fg); font-weight:600; margin-bottom:8px;">ติดตั้งสำเร็จ ${okCount}/${results.length} ค่าย</p>
+      <ul class="modal-list">
+        ${results.map((r) => (r.ok ? `<li class="add">✓ ${r.agentId}</li>` : `<li class="rem">✕ ${r.agentId}: ${r.error}</li>`)).join('')}
+      </ul>
+    `;
+  } catch (err) {
+    title.textContent = 'ติดตั้งไม่สำเร็จ';
+    body.innerHTML = `<p style="color:var(--rem-fg);">${err.message}</p>`;
+  } finally {
+    footer.innerHTML = `<button class="btn btn-accent" id="trendInstallClose">ปิดหน้าต่าง</button>`;
+    document.getElementById('trendInstallClose').addEventListener('click', () => modal.classList.remove('open'));
+  }
+}
 
 loadState();
