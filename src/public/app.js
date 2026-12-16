@@ -526,16 +526,15 @@ document.getElementById('saveBtn').addEventListener('click', () => {
   });
 });
 
-// ==================== TRENDING TOP 10 ====================
+// ==================== GITHUB DISCOVER (TRENDING + SEARCH) ====================
 document.querySelectorAll('[data-view-tab]').forEach((btn) => {
   btn.addEventListener('click', () => {
     const view = btn.dataset.viewTab;
     state.activeView = view;
     document.querySelectorAll('[data-view-tab]').forEach((b) => b.classList.toggle('active', b.dataset.viewTab === view));
     document.getElementById('catalogView').style.display = view === 'catalog' ? 'block' : 'none';
-    document.getElementById('trendingView').style.display = view === 'trending' ? 'block' : 'none';
-    document.getElementById('searchView').style.display = view === 'search' ? 'block' : 'none';
-    if (view === 'trending' && !state.trendingData) {
+    document.getElementById('discoverView').style.display = view === 'discover' ? 'block' : 'none';
+    if (view === 'discover' && !state.trendingData && !state.ghSearchData) {
       loadTrending(state.trendingPeriod, false);
     }
   });
@@ -544,18 +543,25 @@ document.querySelectorAll('[data-view-tab]').forEach((btn) => {
 document.querySelectorAll('#trendingPeriodPills .pill').forEach((btn) => {
   btn.addEventListener('click', () => {
     state.trendingPeriod = btn.dataset.period;
+    state.ghSearchData = null;
+    document.getElementById('ghSearchInput').value = '';
+    document.getElementById('ghClearSearchBtn').style.display = 'none';
     document.querySelectorAll('#trendingPeriodPills .pill').forEach((p) => p.classList.toggle('active', p.dataset.period === state.trendingPeriod));
     loadTrending(state.trendingPeriod, false);
   });
 });
 
 document.getElementById('trendingRefreshBtn').addEventListener('click', () => {
-  loadTrending(state.trendingPeriod, true);
+  if (state.ghSearchData) {
+    runGitHubSearch();
+  } else {
+    loadTrending(state.trendingPeriod, true);
+  }
 });
 
 async function loadTrending(period, forceRefresh) {
-  const listEl = document.getElementById('trendingList');
-  const metaEl = document.getElementById('trendingMeta');
+  const listEl = document.getElementById('discoverList');
+  const metaEl = document.getElementById('discoverMeta');
   listEl.innerHTML = `<div class="trending-card" style="justify-content:center; color:var(--muted);">⏳ กำลังดึง Top 10 จาก GitHub...</div>`;
 
   try {
@@ -563,15 +569,59 @@ async function loadTrending(period, forceRefresh) {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'โหลดข้อมูลไม่สำเร็จ');
     state.trendingData = data;
-    metaEl.textContent = `สร้างตั้งแต่ ${data.sinceDate} · พบ ${data.items.length} อันดับ`;
-    renderTrending();
+    metaEl.textContent = `Trending ตั้งแต่ ${data.sinceDate} · พบ ${data.items.length} อันดับ`;
+    renderDiscover();
   } catch (err) {
     listEl.innerHTML = `<div class="trending-card" style="color:var(--rem-fg);">เกิดข้อผิดพลาด: ${err.message}</div>`;
   }
 }
 
-function renderTrending() {
-  renderGitHubSkillList(document.getElementById('trendingList'), state.trendingData?.items || [], 'ไม่พบสกิลใหม่ในช่วงเวลานี้บน GitHub');
+function renderDiscover() {
+  const listEl = document.getElementById('discoverList');
+  if (state.ghSearchData) {
+    renderGitHubSkillList(listEl, state.ghSearchData.items || [], `ไม่พบสกิล AI ที่ตรงกับ "${state.ghSearchData.keyword}"`);
+  } else {
+    renderGitHubSkillList(listEl, state.trendingData?.items || [], 'ไม่พบสกิลใหม่ในช่วงเวลานี้บน GitHub');
+  }
+}
+
+document.getElementById('ghSearchBtn').addEventListener('click', runGitHubSearch);
+document.getElementById('ghSearchInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') runGitHubSearch();
+});
+
+document.getElementById('ghClearSearchBtn').addEventListener('click', () => {
+  state.ghSearchData = null;
+  document.getElementById('ghSearchInput').value = '';
+  document.getElementById('ghClearSearchBtn').style.display = 'none';
+  if (state.trendingData) {
+    document.getElementById('discoverMeta').textContent = `Trending ตั้งแต่ ${state.trendingData.sinceDate} · พบ ${state.trendingData.items.length} อันดับ`;
+    renderDiscover();
+  } else {
+    loadTrending(state.trendingPeriod, false);
+  }
+});
+
+async function runGitHubSearch() {
+  const q = document.getElementById('ghSearchInput').value.trim();
+  const listEl = document.getElementById('discoverList');
+  const metaEl = document.getElementById('discoverMeta');
+  if (!q) return;
+
+  document.getElementById('ghClearSearchBtn').style.display = 'inline-block';
+  document.querySelectorAll('#trendingPeriodPills .pill').forEach((p) => p.classList.remove('active'));
+  listEl.innerHTML = `<div class="trending-card" style="justify-content:center; color:var(--muted);">⏳ กำลังค้นหา "${q}" บน GitHub...</div>`;
+
+  try {
+    const res = await fetch(`/api/github/search?q=${encodeURIComponent(q)}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'ค้นหาไม่สำเร็จ');
+    state.ghSearchData = data;
+    metaEl.textContent = `ผลการค้นหา "${q}" · พบ ${data.totalCount.toLocaleString()} Repo (แสดง Top ${data.items.length})`;
+    renderDiscover();
+  } catch (err) {
+    listEl.innerHTML = `<div class="trending-card" style="color:var(--rem-fg);">เกิดข้อผิดพลาด: ${err.message}</div>`;
+  }
 }
 
 function renderGitHubSkillList(listEl, items, emptyText) {
@@ -622,30 +672,7 @@ function renderGitHubSkillList(listEl, items, emptyText) {
   });
 }
 
-// ==================== GITHUB SKILL SEARCH ====================
-document.getElementById('ghSearchBtn').addEventListener('click', runGitHubSearch);
-document.getElementById('ghSearchInput').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') runGitHubSearch();
-});
-
-async function runGitHubSearch() {
-  const q = document.getElementById('ghSearchInput').value.trim();
-  const listEl = document.getElementById('ghSearchList');
-  const metaEl = document.getElementById('ghSearchMeta');
-  if (!q) return;
-
-  listEl.innerHTML = `<div class="trending-card" style="justify-content:center; color:var(--muted);">⏳ กำลังค้นหา "${q}" บน GitHub...</div>`;
-  try {
-    const res = await fetch(`/api/github/search?q=${encodeURIComponent(q)}`);
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'ค้นหาไม่สำเร็จ');
-    state.ghSearchData = data;
-    metaEl.textContent = `พบทั้งหมด ${data.totalCount.toLocaleString()} Repo (แสดง Top ${data.items.length})`;
-    renderGitHubSkillList(listEl, data.items, `ไม่พบสกิล AI ที่ตรงกับ "${q}"`);
-  } catch (err) {
-    listEl.innerHTML = `<div class="trending-card" style="color:var(--rem-fg);">เกิดข้อผิดพลาด: ${err.message}</div>`;
-  }
-}
+// (Merged into renderDiscover above)
 
 async function addTrendingToCatalog(item) {
   if (!item) return;
@@ -680,12 +707,15 @@ async function addTrendingToCatalog(item) {
 
     item.inCatalog = true;
     if (data.state) applyServerState(data.state);
-    renderTrending();
-    if (state.ghSearchData) {
-      const match = state.ghSearchData.items.find((i) => i.repoUrl === item.repoUrl);
-      if (match) match.inCatalog = true;
-      renderGitHubSkillList(document.getElementById('ghSearchList'), state.ghSearchData.items, '');
+    if (state.trendingData) {
+      const m = state.trendingData.items.find((i) => i.repoUrl === item.repoUrl);
+      if (m) m.inCatalog = true;
     }
+    if (state.ghSearchData) {
+      const m = state.ghSearchData.items.find((i) => i.repoUrl === item.repoUrl);
+      if (m) m.inCatalog = true;
+    }
+    renderDiscover();
 
     title.textContent = 'เพิ่มเข้า Catalog สำเร็จ';
     body.innerHTML = `<p style="color:var(--add-fg); font-weight:600;">✓ เพิ่ม <strong>${data.skill.name}</strong> (${data.skill.strategy}) เข้า <code>catalog.json</code> เรียบร้อยแล้ว</p>`;

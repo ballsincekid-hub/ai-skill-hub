@@ -31,8 +31,7 @@
     <!-- Main View Switcher Tabs -->
     <nav class="main-tabs">
       <button class="main-tab active" data-view-tab="catalog">คลังสกิลของฉัน (Catalog)</button>
-      <button class="main-tab" data-view-tab="trending">🔥 Trending Top 10 (GitHub)</button>
-      <button class="main-tab" data-view-tab="search">🔍 ค้นหาสกิลบน GitHub</button>
+      <button class="main-tab" data-view-tab="discover">🌐 ค้นพบสกิลบน GitHub</button>
     </nav>
 
     <!-- VIEW 1: CATALOG MATRIX -->
@@ -54,37 +53,29 @@
       </section>
     </div>
 
-    <!-- VIEW 2: TRENDING TOP 10 -->
-    <div id="trendingView" style="display: none;">
-      <section class="toolbar">
+    <!-- VIEW 2: GITHUB DISCOVER (TRENDING + SEARCH) -->
+    <div id="discoverView" style="display: none;">
+      <section class="toolbar" style="gap: 12px;">
+        <div style="display:flex; gap:8px; flex:1; min-width:280px; max-width:520px;">
+          <input type="text" class="search-input" id="ghSearchInput" style="flex:1; width:auto;" placeholder="ค้นหาสกิลทั่ว GitHub เช่น tdd, obra/superpowers..." />
+          <button class="btn btn-accent" id="ghSearchBtn">🔍 ค้นหา</button>
+          <button class="btn" id="ghClearSearchBtn" style="display:none;" title="กลับไปดู Trending Top 10">✕ ล้าง</button>
+        </div>
+
         <div class="category-pills" id="trendingPeriodPills">
           <button class="pill" data-period="day">วันนี้ (24 ชม.)</button>
           <button class="pill active" data-period="week">สัปดาห์นี้ (7 วัน)</button>
           <button class="pill" data-period="month">เดือนนี้ (30 วัน)</button>
           <button class="pill" data-period="year">ปีนี้ (365 วัน)</button>
         </div>
-        <div style="display:flex; align-items:center; gap:12px;">
-          <span class="mono" id="trendingMeta" style="font-size:12px; color:var(--muted);"></span>
+
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span class="mono" id="discoverMeta" style="font-size:12px; color:var(--muted);"></span>
           <button class="btn btn-sm" id="trendingRefreshBtn">↻ โหลดใหม่</button>
         </div>
       </section>
 
-      <section id="trendingList" class="trending-list"></section>
-    </div>
-
-    <!-- VIEW 3: GITHUB SKILL SEARCH -->
-    <div id="searchView" style="display: none;">
-      <section class="toolbar">
-        <div style="display:flex; gap:8px; flex:1; max-width:540px;">
-          <input type="text" class="search-input" id="ghSearchInput" style="flex:1; width:auto;" placeholder="ค้นหาสกิล AI บน GitHub เช่น react, tdd, figma, docker..." />
-          <button class="btn btn-accent" id="ghSearchBtn">🔍 ค้นหา</button>
-        </div>
-        <span class="mono" id="ghSearchMeta" style="font-size:12px; color:var(--muted);">กรองเฉพาะ Repo ที่มี topic: agent-skills</span>
-      </section>
-
-      <section id="ghSearchList" class="trending-list">
-        <div class="trending-card" style="justify-content:center; color:var(--muted);">พิมพ์คำค้นหาด้านบนแล้วกด Enter เพื่อค้นหาสกิล AI จาก GitHub ทั้งหมด</div>
-      </section>
+      <section id="discoverList" class="trending-list"></section>
     </div>
   </main>
 
