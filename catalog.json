@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "categories": [
+    {
+      "id": "workflow",
+      "name": "กระบวนการทำงาน & วิศวกรรมซอฟต์แวร์",
+      "subtitle": "Core Engineering & Workflow"
+    },
+    {
+      "id": "ui-ux",
+      "name": "ออกแบบ UI/UX & Frontend Design",
+      "subtitle": "UI/UX & Frontend Design"
+    }
+  ],
+  "skills": [
+    {
+      "id": "superpowers",
+      "name": "superpowers",
+      "category": "workflow",
+      "description": "ชุดสกิลช่วยวางแผน คิดงาน (Brainstorming), เขียนเทสต์ (TDD), ดีบักเป็นระบบ และแบ่งงานให้ Subagent",
+      "repoUrl": "https://github.com/obra/superpowers",
+      "branch": "main",
+      "strategy": "pack",
+      "packSkillsDir": "skills",
+      "detectMarkerSkills": ["using-superpowers", "brainstorming"],
+      "knownPackSkills": [
+        "brainstorming",
+        "dispatching-parallel-agents",
+        "executing-plans",
+        "finishing-a-development-branch",
+        "receiving-code-review",
+        "requesting-code-review",
+        "subagent-driven-development",
+        "systematic-debugging",
+        "test-driven-development",
+        "using-git-worktrees",
+        "using-superpowers",
+        "verification-before-completion",
+        "writing-plans",
+        "writing-skills"
+      ]
+    },
+    {
+      "id": "impeccable",
+      "name": "impeccable",
+      "category": "ui-ux",
+      "description": "สกิลคุมมาตรฐานออกแบบ UI/UX ระดับโปร ช่วยวิจารณ์ ตรวจแก้ และขัดเกลาหน้าเว็บไม่ให้ดูเป็นงาน AI ทั่วไป",
+      "repoUrl": "https://github.com/pbakaus/impeccable",
+      "branch": "main",
+      "strategy": "per-agent",
+      "agentSubpaths": {
+        "antigravity": ".gemini/skills/impeccable",
+        "claude": ".claude/skills/impeccable",
+        "cursor": ".cursor/skills/impeccable",
+        "copilot": ".github/skills/impeccable",
+        "opencode": ".opencode/skills/impeccable"
+      },
+      "defaultSubpath": ".agents/skills/impeccable"
+    },
+    {
+      "id": "ui-ux-pro-max",
+      "name": "ui-ux-pro-max",
+      "category": "ui-ux",
+      "description": "คลังข้อมูลออกแบบ UI/UX พร้อมระบบค้นหาคู่สี ฟอนต์ สไตล์ และแนวทาง UX สำหรับเว็บและแอป",
+      "repoUrl": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
+      "branch": "main",
+      "strategy": "pack",
+      "packSkillsDir": ".claude/skills",
+      "detectMarkerSkills": ["ui-ux-pro-max"],
+      "knownPackSkills": [
+        "ui-ux-pro-max",
+        "design-system",
+        "ui-styling",
+        "brand",
+        "design",
+        "slides",
+        "banner-design"
+      ]
+    }
+  ]
+}

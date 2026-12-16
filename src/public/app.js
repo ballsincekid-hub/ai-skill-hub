@@ -1,0 +1,499 @@
+const state = {
+  agents: [],
+  categories: [],
+  skills: [],
+  matrix: {},
+  draft: {}, // { [skillId]: { [agentId]: boolean } }
+  updates: {}, // { [skillId]: { remoteSha, hasUpdateMap } }
+  search: '',
+  activeCategory: 'all',
+  collapsedCategories: new Set()
+};
+
+// Theme initialization
+const savedTheme = localStorage.getItem('ai-skill-hub-theme') || 'dark';
+document.documentElement.setAttribute('data-theme', savedTheme);
+
+document.getElementById('themeToggleBtn').addEventListener('click', () => {
+  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('ai-skill-hub-theme', next);
+});
+
+async function loadState() {
+  const res = await fetch('/api/state');
+  const data = await res.json();
+  applyServerState(data);
+}
+
+function applyServerState(data) {
+  state.agents = data.agents || [];
+  state.categories = data.categories || [];
+  state.skills = data.skills || [];
+  state.matrix = data.matrix || {};
+  resetDraft();
+  renderAll();
+}
+
+function resetDraft() {
+  state.draft = {};
+  for (const skill of state.skills) {
+    state.draft[skill.id] = {};
+    for (const agent of state.agents) {
+      const cell = state.matrix[skill.id]?.[agent.id];
+      state.draft[skill.id][agent.id] = Boolean(cell?.installed);
+    }
+  }
+}
+
+function getPendingChanges() {
+  const changes = [];
+  for (const skill of state.skills) {
+    for (const agent of state.agents) {
+      const cell = state.matrix[skill.id]?.[agent.id];
+      if (!cell || cell.externalMarketplace) continue;
+      const initial = Boolean(cell.installed);
+      const current = Boolean(state.draft[skill.id]?.[agent.id]);
+      if (current !== initial) {
+        changes.push({
+          skillId: skill.id,
+          skillName: skill.name,
+          agentId: agent.id,
+          agentName: agent.name,
+          action: current ? 'install' : 'uninstall'
+        });
+      }
+    }
+  }
+  return changes;
+}
+
+function toggleCell(skillId, agentId) {
+  const cell = state.matrix[skillId]?.[agentId];
+  if (cell?.externalMarketplace) {
+    alert(cell.externalHint || 'ติดตั้งผ่าน Marketplace เดิมของ AI ตัวนี้');
+    return;
+  }
+  state.draft[skillId][agentId] = !state.draft[skillId][agentId];
+  renderMatrix();
+  renderDiffBar();
+}
+
+function toggleRowAll(skillId) {
+  const editableAgents = state.agents.filter((a) => !state.matrix[skillId]?.[a.id]?.externalMarketplace);
+  const allOn = editableAgents.every((a) => state.draft[skillId][a.id]);
+  for (const agent of editableAgents) {
+    state.draft[skillId][agent.id] = !allOn;
+  }
+  renderMatrix();
+  renderDiffBar();
+}
+
+function toggleColumnAll(agentId) {
+  const visibleSkills = getFilteredSkills().filter((s) => !state.matrix[s.id]?.[agentId]?.externalMarketplace);
+  const allOn = visibleSkills.every((s) => state.draft[s.id][agentId]);
+  for (const skill of visibleSkills) {
+    state.draft[skill.id][agentId] = !allOn;
+  }
+  renderMatrix();
+  renderDiffBar();
+}
+
+function toggleCategoryAll(categoryId) {
+  const catSkills = state.skills.filter((s) => s.category === categoryId);
+  let allOn = true;
+  for (const s of catSkills) {
+    for (const a of state.agents) {
+      if (!state.matrix[s.id]?.[a.id]?.externalMarketplace && !state.draft[s.id][a.id]) {
+        allOn = false;
+      }
+    }
+  }
+  for (const s of catSkills) {
+    for (const a of state.agents) {
+      if (!state.matrix[s.id]?.[a.id]?.externalMarketplace) {
+        state.draft[s.id][a.id] = !allOn;
+      }
+    }
+  }
+  renderMatrix();
+  renderDiffBar();
+}
+
+function getFilteredSkills() {
+  const q = state.search.trim().toLowerCase();
+  return state.skills.filter((s) => {
+    if (state.activeCategory !== 'all' && s.category !== state.activeCategory) return false;
+    if (!q) return true;
+    return (
+      s.name.toLowerCase().includes(q) ||
+      s.id.toLowerCase().includes(q) ||
+      (s.description || '').toLowerCase().includes(q)
+    );
+  });
+}
+
+function renderAll() {
+  renderAgentHud();
+  renderCategoryPills();
+  renderMatrix();
+  renderDiffBar();
+}
+
+function renderAgentHud() {
+  const badge = document.getElementById('agentCountBadge');
+  badge.textContent = `${state.agents.length} Agents Detected`;
+
+  const hud = document.getElementById('agentHud');
+  if (state.agents.length === 0) {
+    hud.innerHTML = `<div class="hud-stat"><div><div class="hud-stat-name">ไม่พบ AI Agent</div><div class="hud-stat-path">ไม่พบโฟลเดอร์ Global ของ AI ที่รองรับในเครื่องนี้</div></div></div>`;
+    return;
+  }
+  hud.innerHTML = state.agents
+    .map(
+      (a) => `
+      <div class="hud-stat">
+        <div>
+          <div class="hud-stat-name mono">${a.fullName}</div>
+          <div class="hud-stat-path mono">${a.displayPath}</div>
+        </div>
+        <div class="led" title="Detected"></div>
+      </div>`
+    )
+    .join('');
+}
+
+function renderCategoryPills() {
+  const container = document.getElementById('categoryPills');
+  const allBtn = `<button class="pill ${state.activeCategory === 'all' ? 'active' : ''}" data-cat="all">ทั้งหมด (${state.skills.length})</button>`;
+  const catBtns = state.categories
+    .map((c) => {
+      const count = state.skills.filter((s) => s.category === c.id).length;
+      return `<button class="pill ${state.activeCategory === c.id ? 'active' : ''}" data-cat="${c.id}">${c.name} (${count})</button>`;
+    })
+    .join('');
+  container.innerHTML = allBtn + catBtns;
+
+  container.querySelectorAll('.pill').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.activeCategory = btn.dataset.cat;
+      renderCategoryPills();
+      renderMatrix();
+    });
+  });
+}
+
+function renderMatrix() {
+  const head = document.getElementById('matrixHead');
+  const body = document.getElementById('matrixBody');
+
+  head.innerHTML = `
+    <tr>
+      <th>Skill Identifier & Description</th>
+      ${state.agents
+        .map(
+          (a) => `
+        <th class="agent-col-header">
+          <button class="col-toggle-btn" data-agent-col="${a.id}" title="คลิกเพื่อติ๊ก/ยกเลิกทั้งคอลัมน์">
+            <span>${a.name}</span>
+            <span class="col-sub">สลับทั้งหมด</span>
+          </button>
+        </th>`
+        )
+        .join('')}
+    </tr>
+  `;
+
+  head.querySelectorAll('[data-agent-col]').forEach((btn) => {
+    btn.addEventListener('click', () => toggleColumnAll(btn.dataset.agentCol));
+  });
+
+  const filtered = getFilteredSkills();
+  if (filtered.length === 0) {
+    body.innerHTML = `<tr><td colspan="${state.agents.length + 1}" style="padding:28px; text-align:center; color:var(--muted);">ไม่พบสกิลที่ตรงกับการค้นหา</td></tr>`;
+    return;
+  }
+
+  const rows = [];
+  for (const cat of state.categories) {
+    const catSkills = filtered.filter((s) => s.category === cat.id);
+    if (catSkills.length === 0) continue;
+
+    const isCollapsed = state.collapsedCategories.has(cat.id);
+    rows.push(`
+      <tr class="cat-row">
+        <td colspan="${state.agents.length + 1}">
+          <div class="cat-header-wrap">
+            <button class="cat-title-btn" data-collapse-cat="${cat.id}">
+              <span>${isCollapsed ? '▸' : '▾'}</span>
+              <span>${cat.name}</span>
+              <span class="mono" style="font-size:12px; color:var(--muted);">(${catSkills.length})</span>
+            </button>
+            <button class="btn btn-sm" data-toggle-cat="${cat.id}">ติ๊กทั้งหมวด</button>
+          </div>
+        </td>
+      </tr>
+    `);
+
+    if (isCollapsed) continue;
+
+    for (const skill of catSkills) {
+      const tagLabel =
+        skill.strategy === 'pack'
+          ? `PACK · ${(skill.knownPackSkills || []).length || '?'} SKILLS`
+          : skill.strategy === 'per-agent'
+          ? 'PER-AGENT'
+          : 'SINGLE';
+
+      const updInfo = state.updates[skill.id];
+      const agentsNeedingUpdate = updInfo
+        ? state.agents.filter((a) => updInfo.hasUpdateMap?.[a.id]).map((a) => a.id)
+        : [];
+
+      rows.push(`
+        <tr>
+          <td>
+            <div class="skill-header-line">
+              <span class="skill-name">${skill.name}</span>
+              <span class="skill-tag mono">${tagLabel}</span>
+              <a class="repo-link mono" href="${skill.repoUrl}" target="_blank" rel="noreferrer">GitHub ↗</a>
+            </div>
+            <div class="skill-desc">${skill.description || ''}</div>
+            <div class="skill-row-actions">
+              <button class="btn btn-sm" data-row-all="${skill.id}">ติ๊กทุก AI</button>
+              ${
+                agentsNeedingUpdate.length > 0
+                  ? `<button class="update-badge" data-update-skill="${skill.id}">⚡ อัปเดตล่าสุด (${agentsNeedingUpdate.length})</button>`
+                  : ''
+              }
+            </div>
+          </td>
+          ${state.agents
+            .map((a) => {
+              const cell = state.matrix[skill.id]?.[a.id];
+              if (cell?.externalMarketplace) {
+                return `
+                  <td class="agent-cell">
+                    <button class="hud-checkbox external" data-ext-skill="${skill.id}" data-ext-agent="${a.id}" title="${cell.externalHint}">✓</button>
+                    <span class="ext-label">Marketplace เดิม</span>
+                  </td>`;
+              }
+              const initial = Boolean(cell?.installed);
+              const current = Boolean(state.draft[skill.id]?.[a.id]);
+              let cls = '';
+              let icon = '';
+              if (current === initial) {
+                if (initial) {
+                  cls = 'on';
+                  icon = '✓';
+                }
+              } else if (current) {
+                cls = 'pending-add';
+                icon = '+';
+              } else {
+                cls = 'pending-rem';
+                icon = '−';
+              }
+              return `
+                <td class="agent-cell">
+                  <button class="hud-checkbox ${cls}" data-cell-skill="${skill.id}" data-cell-agent="${a.id}">${icon}</button>
+                </td>`;
+            })
+            .join('')}
+        </tr>
+      `);
+    }
+  }
+
+  body.innerHTML = rows.join('');
+
+  body.querySelectorAll('[data-collapse-cat]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.collapseCat;
+      if (state.collapsedCategories.has(id)) state.collapsedCategories.delete(id);
+      else state.collapsedCategories.add(id);
+      renderMatrix();
+    });
+  });
+
+  body.querySelectorAll('[data-toggle-cat]').forEach((btn) => {
+    btn.addEventListener('click', () => toggleCategoryAll(btn.dataset.toggleCat));
+  });
+
+  body.querySelectorAll('[data-row-all]').forEach((btn) => {
+    btn.addEventListener('click', () => toggleRowAll(btn.dataset.rowAll));
+  });
+
+  body.querySelectorAll('[data-cell-skill]').forEach((btn) => {
+    btn.addEventListener('click', () => toggleCell(btn.dataset.cellSkill, btn.dataset.cellAgent));
+  });
+
+  body.querySelectorAll('[data-ext-skill]').forEach((btn) => {
+    btn.addEventListener('click', () => toggleCell(btn.dataset.extSkill, btn.dataset.extAgent));
+  });
+
+  body.querySelectorAll('[data-update-skill]').forEach((btn) => {
+    btn.addEventListener('click', () => updateSkillToLatest(btn.dataset.updateSkill));
+  });
+}
+
+function renderDiffBar() {
+  const changes = getPendingChanges();
+  const adds = changes.filter((c) => c.action === 'install').length;
+  const rems = changes.filter((c) => c.action === 'uninstall').length;
+  const bar = document.getElementById('diffBar');
+  const summary = document.getElementById('diffSummary');
+
+  if (changes.length > 0) {
+    bar.classList.add('visible');
+    summary.innerHTML = `
+      <span>รอการบันทึก:</span>
+      <span class="diff-add">+${adds} ติดตั้งเพิ่ม</span>
+      <span class="diff-rem">−${rems} ถอนการติดตั้ง</span>
+    `;
+  } else {
+    bar.classList.remove('visible');
+  }
+}
+
+async function runSync(changes, modalTitleText) {
+  const modal = document.getElementById('confirmModal');
+  const title = document.getElementById('modalTitle');
+  const body = document.getElementById('modalBody');
+  const footer = document.getElementById('modalFooter');
+
+  title.textContent = modalTitleText;
+  body.innerHTML = `
+    <p>กำลังดึงไฟล์เวอร์ชันล่าสุดจาก GitHub และซิงก์ข้อมูลลงเครื่อง (${changes.length} รายการ)...</p>
+    <div class="progress-track"><div class="progress-bar-indeterminate"></div></div>
+    <ul class="modal-list">
+      ${changes
+        .map((c) => `<li class="${c.action === 'uninstall' ? 'rem' : 'add'}">⏳ ${c.skillId} → ${c.agentId}</li>`)
+        .join('')}
+    </ul>
+  `;
+  footer.innerHTML = '';
+  modal.classList.add('open');
+
+  try {
+    const res = await fetch('/api/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ changes })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Sync failed');
+
+    const results = data.results || [];
+    const failed = results.filter((r) => !r.ok);
+    const succeeded = results.filter((r) => r.ok);
+
+    title.textContent = failed.length > 0 ? 'ซิงก์เสร็จสิ้น (มีบางรายการไม่สำเร็จ)' : 'ซิงก์เสร็จสมบูรณ์';
+    body.innerHTML = `
+      <p style="color:${failed.length > 0 ? 'var(--warn-fg)' : 'var(--add-fg)'}; font-weight:600; margin-bottom:8px;">
+        สำเร็จ ${succeeded.length}/${results.length} รายการ
+      </p>
+      <ul class="modal-list">
+        ${results
+          .map((r) =>
+            r.ok
+              ? `<li class="add">✓ ${r.skillId} (${r.agentId}) — ${r.action === 'uninstall' ? 'ถอนการติดตั้งแล้ว' : 'ติดตั้ง/อัปเดตแล้ว'}</li>`
+              : `<li class="rem">✕ ${r.skillId} (${r.agentId}) — ${r.error}</li>`
+          )
+          .join('')}
+      </ul>
+    `;
+
+    if (data.state) {
+      applyServerState(data.state);
+    }
+    state.updates = {};
+  } catch (err) {
+    title.textContent = 'เกิดข้อผิดพลาด';
+    body.innerHTML = `<p style="color:var(--rem-fg);">เกิดข้อผิดพลาด: ${err.message}</p>`;
+  } finally {
+    footer.innerHTML = `<button class="btn btn-accent" id="modalCloseDone">ปิดหน้าต่าง</button>`;
+    document.getElementById('modalCloseDone').addEventListener('click', () => {
+      modal.classList.remove('open');
+    });
+  }
+}
+
+async function updateSkillToLatest(skillId) {
+  const updInfo = state.updates[skillId];
+  if (!updInfo) return;
+  const changes = state.agents
+    .filter((a) => updInfo.hasUpdateMap?.[a.id])
+    .map((a) => ({ skillId, agentId: a.id, action: 'update' }));
+  if (changes.length === 0) return;
+  await runSync(changes, `อัปเดต ${skillId} เป็นเวอร์ชันล่าสุด`);
+}
+
+// Event Listeners
+document.getElementById('searchInput').addEventListener('input', (e) => {
+  state.search = e.target.value;
+  renderMatrix();
+});
+
+document.getElementById('discardBtn').addEventListener('click', () => {
+  resetDraft();
+  renderMatrix();
+  renderDiffBar();
+});
+
+document.getElementById('refreshBtn').addEventListener('click', loadState);
+
+document.getElementById('checkUpdatesBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('checkUpdatesBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ กำลังเช็คอัปเดต...';
+  try {
+    const res = await fetch('/api/check-updates', { method: 'POST' });
+    const data = await res.json();
+    state.updates = data.updates || {};
+    renderMatrix();
+  } catch (err) {
+    alert(`เช็คอัปเดตไม่สำเร็จ: ${err.message}`);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '⚡ เช็คอัปเดตล่าสุด';
+  }
+});
+
+document.getElementById('saveBtn').addEventListener('click', () => {
+  const changes = getPendingChanges();
+  if (changes.length === 0) return;
+
+  const modal = document.getElementById('confirmModal');
+  const title = document.getElementById('modalTitle');
+  const body = document.getElementById('modalBody');
+  const footer = document.getElementById('modalFooter');
+
+  title.textContent = 'ยืนยันการซิงก์สกิล';
+  body.innerHTML = `
+    <p>รายการที่จะดำเนินการ:</p>
+    <ul class="modal-list">
+      ${changes
+        .map((c) =>
+          c.action === 'install'
+            ? `<li class="add">+ ติดตั้ง <strong>${c.skillName}</strong> ลงใน <strong>${c.agentName}</strong></li>`
+            : `<li class="rem">− ถอน <strong>${c.skillName}</strong> ออกจาก <strong>${c.agentName}</strong></li>`
+        )
+        .join('')}
+    </ul>
+  `;
+  footer.innerHTML = `
+    <button class="btn" id="modalCancelBtn">ยกเลิก</button>
+    <button class="btn btn-accent" id="modalConfirmBtn">ยืนยันและดำเนินการ</button>
+  `;
+  modal.classList.add('open');
+
+  document.getElementById('modalCancelBtn').addEventListener('click', () => {
+    modal.classList.remove('open');
+  });
+  document.getElementById('modalConfirmBtn').addEventListener('click', () => {
+    runSync(changes, 'กำลังซิงก์สกิล...');
+  });
+});
+
+loadState();

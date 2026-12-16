@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ai-skill-hub — Stateful AI Skill Manager</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-led"></span>
+        <h1 class="mono">ai-skill-hub</h1>
+        <span class="agent-count-badge mono" id="agentCountBadge">Scanning...</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn" id="refreshBtn" title="สแกนสถานะในเครื่องใหม่">↻ รีเฟรช</button>
+        <button class="btn" id="checkUpdatesBtn" title="เทียบเวอร์ชันล่าสุดกับ GitHub">⚡ เช็คอัปเดตล่าสุด</button>
+        <button class="btn mono" id="themeToggleBtn">☀ / ☾ Theme</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Agent Status HUD -->
+    <section class="hud-top" id="agentHud"></section>
+
+    <!-- Filter & Search Toolbar -->
+    <section class="toolbar">
+      <input type="text" class="search-input" id="searchInput" placeholder="ค้นหาชื่อสกิล หรือคำอธิบาย..." />
+      <div class="category-pills" id="categoryPills"></div>
+    </section>
+
+    <!-- Matrix Table -->
+    <section class="matrix-card">
+      <div class="table-scroll">
+        <table class="hud-table">
+          <thead id="matrixHead"></thead>
+          <tbody id="matrixBody">
+            <tr><td style="padding: 32px; text-align: center; color: var(--muted);">กำลังสแกน AI Agents และสกิลในเครื่อง...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Sticky Diff Bar -->
+  <div class="diff-bar" id="diffBar">
+    <div class="diff-summary mono" id="diffSummary"></div>
+    <div class="diff-actions">
+      <button class="btn" id="discardBtn">คืนค่าเดิม</button>
+      <button class="btn btn-accent" id="saveBtn">บันทึก (Save & Sync)</button>
+    </div>
+  </div>
+
+  <!-- Confirmation & Progress Modal -->
+  <div class="modal-backdrop" id="confirmModal">
+    <div class="modal">
+      <h2 id="modalTitle">ยืนยันการซิงก์สกิล</h2>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer" id="modalFooter">
+        <button class="btn" id="modalCancelBtn">ยกเลิก</button>
+        <button class="btn btn-accent" id="modalConfirmBtn">ยืนยันและดำเนินการ</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
