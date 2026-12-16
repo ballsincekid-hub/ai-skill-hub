@@ -6,8 +6,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { detectAgents } from './agents.js';
 import { loadCatalog, validateCatalog } from './catalog.js';
-import { fetchRepoToTemp, getRemoteCommitSha } from './github-fetcher.js';
-import { inspectMatrix, installSkillForAgent, uninstallSkillForAgent } from './installer.js';
+import { fetchRepoToTemp, getRemoteCommitSha, parseGitHubRepo, validateBranchName } from './github-fetcher.js';
+import { assertSafeSkillId, inspectMatrix, installSkillForAgent, uninstallSkillForAgent } from './installer.js';
 import { fetchTrendingSkills, inspectGitHubRepoStructure, searchGitHubSkills } from './trending.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -30,22 +30,58 @@ function sendJson(res, status, data) {
 
 function readJsonBody(req) {
   return new Promise((resolve, reject) => {
-    let body = '';
+    const chunks = [];
+    let totalBytes = 0;
+    let settled = false;
     req.on('data', (chunk) => {
-      body += chunk;
-      if (body.length > 2 * 1024 * 1024) {
+      if (settled) return;
+      totalBytes += chunk.length;
+      if (totalBytes > 2 * 1024 * 1024) {
+        settled = true;
+        req.destroy();
         reject(new Error('Request body too large'));
+        return;
       }
+      chunks.push(chunk);
     });
     req.on('end', () => {
+      if (settled) return;
+      settled = true;
       try {
+        const body = Buffer.concat(chunks).toString('utf8');
         resolve(body ? JSON.parse(body) : {});
       } catch (err) {
         reject(err);
       }
     });
-    req.on('error', reject);
+    req.on('error', (err) => {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    });
   });
+}
+
+function isLocalHostHeader(hostHeader) {
+  if (!hostHeader) return false;
+  const hostOnly = hostHeader.split(':')[0].toLowerCase();
+  return hostOnly === '127.0.0.1' || hostOnly === 'localhost';
+}
+
+function isLocalOrigin(originHeader) {
+  if (!originHeader) return true; // Non-browser clients (curl/tests) may omit Origin
+  try {
+    const parsed = new URL(originHeader);
+    return (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost') && parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+function writeCatalogAtomic(catalogPath, catalog) {
+  const tmpPath = `${catalogPath}.tmp-${Date.now()}`;
+  fs.writeFileSync(tmpPath, JSON.stringify(catalog, null, 2), 'utf8');
+  fs.renameSync(tmpPath, catalogPath);
 }
 
 function buildStatePayload(catalogPath = path.join(ROOT_DIR, 'catalog.json'), homeDir = os.homedir()) {
@@ -65,6 +101,20 @@ export function createAppServer({ catalogPath = path.join(ROOT_DIR, 'catalog.jso
     const urlPath = (req.url || '/').split('?')[0];
 
     try {
+      // DNS rebinding & CSRF protection
+      if (!isLocalHostHeader(req.headers.host)) {
+        return sendJson(res, 403, { error: 'Forbidden Host header' });
+      }
+      if (req.method === 'POST') {
+        if (!isLocalOrigin(req.headers.origin)) {
+          return sendJson(res, 403, { error: 'Forbidden cross-origin POST' });
+        }
+        const contentType = (req.headers['content-type'] || '').toLowerCase();
+        if (!contentType.startsWith('application/json')) {
+          return sendJson(res, 415, { error: 'Content-Type must be application/json' });
+        }
+      }
+
       // API: GET /api/state
       if (req.method === 'GET' && urlPath === '/api/state') {
         const state = buildStatePayload(catalogPath, homeDir);
@@ -75,6 +125,9 @@ export function createAppServer({ catalogPath = path.join(ROOT_DIR, 'catalog.jso
       if (req.method === 'POST' && urlPath === '/api/sync') {
         const body = await readJsonBody(req);
         const changes = Array.isArray(body.changes) ? body.changes : [];
+        if (changes.length > 100) {
+          return sendJson(res, 400, { error: 'Too many changes in a single sync request (max 100).' });
+        }
         const catalog = loadCatalog(catalogPath);
         const agents = detectAgents(homeDir);
         const skillMap = new Map(catalog.skills.map((s) => [s.id, s]));
@@ -205,16 +258,21 @@ export function createAppServer({ catalogPath = path.join(ROOT_DIR, 'catalog.jso
         if (!repoUrl || !name) {
           return sendJson(res, 400, { error: 'กรุณาระบุ repoUrl และ name' });
         }
+        const { safeUrl } = parseGitHubRepo(repoUrl);
+        const safeBranch = validateBranchName(branch);
 
         const catalog = loadCatalog(catalogPath);
-        const cleanUrl = repoUrl.replace(/\.git$/, '').toLowerCase();
+        const cleanUrl = safeUrl.toLowerCase();
         if (catalog.skills.some((s) => s.repoUrl.replace(/\.git$/, '').toLowerCase() === cleanUrl)) {
           return sendJson(res, 409, { error: 'สกิลนี้อยู่ใน catalog.json แล้ว' });
         }
 
-        const baseId = name.toLowerCase().replace(/[^a-z0-9-_]/g, '-');
+        const rawId = name.toLowerCase().replace(/[^a-z0-9-_]/g, '-').replace(/^-+/, '');
+        const baseId = rawId || `skill-${Date.now().toString(36)}`;
         const uniqueId = catalog.skills.some((s) => s.id === baseId) ? `${baseId}-${Date.now().toString(36).slice(-4)}` : baseId;
-        const structure = await inspectGitHubRepoStructure(repoUrl, branch, uniqueId);
+        assertSafeSkillId(uniqueId);
+
+        const structure = await inspectGitHubRepoStructure(safeUrl, safeBranch, uniqueId);
         if (!structure.valid) {
           return sendJson(res, 422, { error: structure.reason || 'ไม่พบไฟล์ SKILL.md ใน Repo นี้' });
         }
@@ -224,9 +282,9 @@ export function createAppServer({ catalogPath = path.join(ROOT_DIR, 'catalog.jso
           id: uniqueId,
           name,
           category: targetCat,
-          description: description || `สกิลจาก ${repoUrl}`,
-          repoUrl,
-          branch,
+          description: description || `สกิลจาก ${safeUrl}`,
+          repoUrl: safeUrl,
+          branch: safeBranch,
           strategy: structure.strategy,
           ...(structure.subpath ? { subpath: structure.subpath } : {}),
           ...(structure.packSkillsDir ? { packSkillsDir: structure.packSkillsDir } : {}),
@@ -238,7 +296,7 @@ export function createAppServer({ catalogPath = path.join(ROOT_DIR, 'catalog.jso
 
         catalog.skills.push(newSkill);
         validateCatalog(catalog);
-        fs.writeFileSync(catalogPath, JSON.stringify(catalog, null, 2), 'utf8');
+        writeCatalogAtomic(catalogPath, catalog);
 
         const state = buildStatePayload(catalogPath, homeDir);
         return sendJson(res, 200, { ok: true, skill: newSkill, state });
@@ -251,9 +309,12 @@ export function createAppServer({ catalogPath = path.join(ROOT_DIR, 'catalog.jso
         if (!repoUrl || !name) {
           return sendJson(res, 400, { error: 'กรุณาระบุ repoUrl และ name' });
         }
+        const { safeUrl } = parseGitHubRepo(repoUrl);
+        const safeBranch = validateBranchName(branch);
 
-        const baseId = name.toLowerCase().replace(/[^a-z0-9-_]/g, '-');
-        const structure = await inspectGitHubRepoStructure(repoUrl, branch, baseId);
+        const rawId = name.toLowerCase().replace(/[^a-z0-9-_]/g, '-').replace(/^-+/, '');
+        const baseId = assertSafeSkillId(rawId || `skill-${Date.now().toString(36)}`);
+        const structure = await inspectGitHubRepoStructure(safeUrl, safeBranch, baseId);
         if (!structure.valid) {
           return sendJson(res, 422, { error: structure.reason || 'ไม่พบไฟล์ SKILL.md ใน Repo นี้' });
         }
@@ -262,8 +323,8 @@ export function createAppServer({ catalogPath = path.join(ROOT_DIR, 'catalog.jso
           id: baseId,
           name,
           description: description || name,
-          repoUrl,
-          branch,
+          repoUrl: safeUrl,
+          branch: safeBranch,
           strategy: structure.strategy,
           ...(structure.subpath ? { subpath: structure.subpath } : {}),
           ...(structure.packSkillsDir ? { packSkillsDir: structure.packSkillsDir } : {}),
@@ -281,7 +342,7 @@ export function createAppServer({ catalogPath = path.join(ROOT_DIR, 'catalog.jso
         const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-skill-hub-trend-'));
         const results = [];
         try {
-          const { repoDir, commitSha } = await fetchRepoToTemp(repoUrl, branch, tempRoot);
+          const { repoDir, commitSha } = await fetchRepoToTemp(safeUrl, safeBranch, tempRoot);
           for (const agent of targetAgents) {
             try {
               installSkillForAgent(tempSkill, agent, repoDir, commitSha);
@@ -301,7 +362,7 @@ export function createAppServer({ catalogPath = path.join(ROOT_DIR, 'catalog.jso
       // Static files
       const safeRel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
       const filePath = path.resolve(PUBLIC_DIR, safeRel);
-      if (!filePath.startsWith(PUBLIC_DIR) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+      if (!filePath.startsWith(PUBLIC_DIR + path.sep) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
         res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
         return res.end('Not Found');
       }

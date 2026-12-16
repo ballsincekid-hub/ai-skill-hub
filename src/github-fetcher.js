@@ -6,12 +6,22 @@ import { promisify } from 'node:util';
 const execFileAsync = promisify(execFile);
 
 export function parseGitHubRepo(repoUrl) {
-  const cleaned = repoUrl.replace(/\.git$/, '').replace(/\/+$/, '');
-  const match = cleaned.match(/github\.com[:/]([^/]+)\/([^/]+)$/i);
-  if (!match) {
-    throw new Error(`Unsupported GitHub URL: ${repoUrl}`);
+  if (typeof repoUrl !== 'string') {
+    throw new Error('Invalid repository URL.');
   }
-  return { owner: match[1], repo: match[2] };
+  const cleaned = repoUrl.trim().replace(/\.git$/, '').replace(/\/+$/, '');
+  const match = cleaned.match(/^https:\/\/github\.com\/([a-zA-Z0-9_.-]+)\/([a-zA-Z0-9_.-]+)$/i);
+  if (!match || match[1] === '.' || match[1] === '..' || match[2] === '.' || match[2] === '..') {
+    throw new Error(`Unsupported GitHub URL (must be https://github.com/owner/repo): ${repoUrl}`);
+  }
+  return { owner: match[1], repo: match[2], safeUrl: `https://github.com/${match[1]}/${match[2]}` };
+}
+
+export function validateBranchName(branch) {
+  if (typeof branch !== 'string' || !branch || branch.startsWith('-') || branch.includes('..') || !/^[a-zA-Z0-9._/-]+$/.test(branch)) {
+    throw new Error(`Invalid branch name: ${branch}`);
+  }
+  return branch;
 }
 
 async function hasGit() {
@@ -28,11 +38,13 @@ async function hasGit() {
  * Uses `git clone --depth 1` primarily, with HTTPS ZIP + `tar.exe` fallback if git is missing.
  */
 export async function fetchRepoToTemp(repoUrl, branch, tempBaseDir) {
+  const { owner, repo, safeUrl } = parseGitHubRepo(repoUrl);
+  const safeBranch = validateBranchName(branch);
   fs.mkdirSync(tempBaseDir, { recursive: true });
   const targetDir = path.join(tempBaseDir, `repo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
 
   if (await hasGit()) {
-    await execFileAsync('git', ['clone', '--depth', '1', '--branch', branch, repoUrl, targetDir], {
+    await execFileAsync('git', ['clone', '--depth', '1', '--branch', safeBranch, '--', safeUrl, targetDir], {
       timeout: 60000
     });
     let commitSha = null;
@@ -46,8 +58,7 @@ export async function fetchRepoToTemp(repoUrl, branch, tempBaseDir) {
   }
 
   // Fallback: codeload ZIP + Windows tar.exe
-  const { owner, repo } = parseGitHubRepo(repoUrl);
-  const zipUrl = `https://codeload.github.com/${owner}/${repo}/zip/refs/heads/${encodeURIComponent(branch)}`;
+  const zipUrl = `https://codeload.github.com/${owner}/${repo}/zip/refs/heads/${encodeURIComponent(safeBranch)}`;
   const res = await fetch(zipUrl);
   if (!res.ok) {
     throw new Error(`Failed to download ZIP (${res.status}) from ${zipUrl}`);
@@ -76,9 +87,11 @@ export async function fetchRepoToTemp(repoUrl, branch, tempBaseDir) {
  * Gets the latest remote commit SHA for a branch via `git ls-remote` or GitHub API fallback.
  */
 export async function getRemoteCommitSha(repoUrl, branch) {
+  const { owner, repo, safeUrl } = parseGitHubRepo(repoUrl);
+  const safeBranch = validateBranchName(branch);
   if (await hasGit()) {
     try {
-      const { stdout } = await execFileAsync('git', ['ls-remote', repoUrl, `refs/heads/${branch}`], {
+      const { stdout } = await execFileAsync('git', ['ls-remote', '--', safeUrl, `refs/heads/${safeBranch}`], {
         timeout: 15000
       });
       const firstToken = stdout.trim().split(/\s+/)[0];
@@ -90,8 +103,7 @@ export async function getRemoteCommitSha(repoUrl, branch) {
     }
   }
 
-  const { owner, repo } = parseGitHubRepo(repoUrl);
-  const apiUrl = `https://api.github.com/repos/${owner}/${repo}/commits/${encodeURIComponent(branch)}`;
+  const apiUrl = `https://api.github.com/repos/${owner}/${repo}/commits/${encodeURIComponent(safeBranch)}`;
   const res = await fetch(apiUrl, {
     headers: {
       Accept: 'application/vnd.github.sha',

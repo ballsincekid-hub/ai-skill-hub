@@ -30,6 +30,28 @@ test('GET /api/state returns detected agents, categories, skills, and matrix', a
     assert.equal(htmlRes.status, 200);
     const html = await htmlRes.text();
     assert.match(html, /ai-skill-hub/);
+
+    // CSRF / Content-Type / Origin checks
+    const badCt = await fetch(`http://127.0.0.1:${port}/api/sync`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: '{}'
+    });
+    assert.equal(badCt.status, 415);
+
+    const badOrigin = await fetch(`http://127.0.0.1:${port}/api/sync`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example.com' },
+      body: JSON.stringify({ changes: [] })
+    });
+    assert.equal(badOrigin.status, 403);
+
+    const okSync = await fetch(`http://127.0.0.1:${port}/api/sync`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ changes: [] })
+    });
+    assert.equal(okSync.status, 200);
   } finally {
     await new Promise((resolve) => server.close(resolve));
     fs.rmSync(tmpHome, { recursive: true, force: true });

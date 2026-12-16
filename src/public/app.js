@@ -1,3 +1,24 @@
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function safeGitHubUrl(url) {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol === 'https:' && parsed.hostname === 'github.com') {
+      return parsed.href;
+    }
+  } catch {
+    // ignore
+  }
+  return '#';
+}
+
 const state = {
   agents: [],
   categories: [],
@@ -184,8 +205,8 @@ function renderAgentHud() {
       (a) => `
       <div class="hud-stat">
         <div class="hud-stat-info">
-          <div class="hud-stat-name mono" title="${a.fullName}">${a.fullName}</div>
-          <div class="hud-stat-path mono" title="${a.displayPath}">${a.displayPath}</div>
+          <div class="hud-stat-name mono" title="${escapeHtml(a.fullName)}">${escapeHtml(a.fullName)}</div>
+          <div class="hud-stat-path mono" title="${escapeHtml(a.displayPath)}">${escapeHtml(a.displayPath)}</div>
         </div>
         <div class="led" title="Detected"></div>
       </div>`
@@ -284,11 +305,11 @@ function renderMatrix() {
         <tr>
           <td>
             <div class="skill-header-line">
-              <span class="skill-name">${skill.name}</span>
-              <span class="skill-tag mono">${tagLabel}</span>
-              <a class="repo-link mono" href="${skill.repoUrl}" target="_blank" rel="noreferrer">GitHub ↗</a>
+              <span class="skill-name">${escapeHtml(skill.name)}</span>
+              <span class="skill-tag mono">${escapeHtml(tagLabel)}</span>
+              <a class="repo-link mono" href="${escapeHtml(safeGitHubUrl(skill.repoUrl))}" target="_blank" rel="noreferrer">GitHub ↗</a>
             </div>
-            <div class="skill-desc">${skill.description || ''}</div>
+            <div class="skill-desc">${escapeHtml(skill.description || '')}</div>
             <div class="skill-row-actions">
               <button class="btn btn-sm" data-row-all="${skill.id}">เลือกทุก AI</button>
               ${
@@ -427,8 +448,8 @@ async function runSync(changes, modalTitleText) {
         ${results
           .map((r) =>
             r.ok
-              ? `<li class="add">✓ ${r.skillId} (${r.agentId}) — ${r.action === 'uninstall' ? 'ถอนการติดตั้งแล้ว' : 'ติดตั้ง/อัปเดตแล้ว'}</li>`
-              : `<li class="rem">✕ ${r.skillId} (${r.agentId}) — ${r.error}</li>`
+              ? `<li class="add">✓ ${escapeHtml(r.skillId)} (${escapeHtml(r.agentId)}) — ${r.action === 'uninstall' ? 'ถอนการติดตั้งแล้ว' : 'ติดตั้ง/อัปเดตแล้ว'}</li>`
+              : `<li class="rem">✕ ${escapeHtml(r.skillId)} (${escapeHtml(r.agentId)}) — ${escapeHtml(r.error)}</li>`
           )
           .join('')}
       </ul>
@@ -478,7 +499,11 @@ document.getElementById('checkUpdatesBtn').addEventListener('click', async () =>
   btn.disabled = true;
   btn.textContent = '⏳ กำลังเช็คอัปเดต...';
   try {
-    const res = await fetch('/api/check-updates', { method: 'POST' });
+    const res = await fetch('/api/check-updates', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}'
+    });
     const data = await res.json();
     state.updates = data.updates || {};
     renderMatrix();
@@ -568,7 +593,7 @@ async function loadTrending(period, forceRefresh) {
     metaEl.textContent = `สร้างตั้งแต่ ${data.sinceDate} · ${data.items.length} อันดับ`;
     renderDiscover();
   } catch (err) {
-    listEl.innerHTML = `<div class="trending-card" style="color:var(--rem-fg);">เกิดข้อผิดพลาด: ${err.message}</div>`;
+    listEl.innerHTML = `<div class="trending-card" style="color:var(--rem-fg);">เกิดข้อผิดพลาด: ${escapeHtml(err.message)}</div>`;
   }
 }
 
@@ -611,7 +636,7 @@ async function runGitHubSearch() {
   document.getElementById('searchHeaderBar').style.display = 'flex';
   headingEl.textContent = `ผลการค้นหาทั่ว GitHub: "${q}"`;
   metaEl.textContent = '';
-  listEl.innerHTML = `<div class="trending-card" style="justify-content:center; color:var(--muted);">⏳ กำลังค้นหา "${q}" บน GitHub...</div>`;
+  listEl.innerHTML = `<div class="trending-card" style="justify-content:center; color:var(--muted);">⏳ กำลังค้นหา "${escapeHtml(q)}" บน GitHub...</div>`;
 
   try {
     const res = await fetch(`/api/github/search?q=${encodeURIComponent(q)}`);
@@ -621,7 +646,7 @@ async function runGitHubSearch() {
     metaEl.textContent = `พบทั้งหมด ${data.totalCount.toLocaleString()} Repo (แสดง Top ${data.items.length})`;
     renderDiscover();
   } catch (err) {
-    listEl.innerHTML = `<div class="trending-card" style="color:var(--rem-fg);">เกิดข้อผิดพลาด: ${err.message}</div>`;
+    listEl.innerHTML = `<div class="trending-card" style="color:var(--rem-fg);">เกิดข้อผิดพลาด: ${escapeHtml(err.message)}</div>`;
   }
 }
 
@@ -639,20 +664,20 @@ function renderGitHubSkillList(listEl, items, emptyText) {
           <div class="trending-rank mono">#${String(item.rank).padStart(2, '0')}</div>
           <div>
             <div class="skill-header-line">
-              <span class="skill-name">${item.fullName}</span>
+              <span class="skill-name">${escapeHtml(item.fullName)}</span>
               <span class="trending-stars mono">★ ${item.stars.toLocaleString()}</span>
-              <a class="repo-link mono" href="${item.repoUrl}" target="_blank" rel="noreferrer">GitHub ↗</a>
+              <a class="repo-link mono" href="${escapeHtml(safeGitHubUrl(item.repoUrl))}" target="_blank" rel="noreferrer">GitHub ↗</a>
             </div>
-            <div class="skill-desc">${item.description}</div>
+            <div class="skill-desc">${escapeHtml(item.description)}</div>
           </div>
         </div>
         <div class="trending-actions">
           ${
             item.inCatalog
               ? `<span class="skill-tag mono" style="color:var(--add-fg); border-color:var(--add-fg);">✓ อยู่ใน Catalog แล้ว</span>`
-              : `<button class="btn" data-add-catalog-url="${item.repoUrl}">+ เพิ่มเข้า Catalog</button>`
+              : `<button class="btn" data-add-catalog-url="${escapeHtml(item.repoUrl)}">+ เพิ่มเข้า Catalog</button>`
           }
-          <button class="btn btn-accent" data-quick-install-url="${item.repoUrl}">ติดตั้งลงทุก AI ทันที</button>
+          <button class="btn btn-accent" data-quick-install-url="${escapeHtml(item.repoUrl)}">ติดตั้งลงทุก AI ทันที</button>
         </div>
       </div>`
     )
@@ -767,7 +792,7 @@ async function quickInstallTrending(item) {
     body.innerHTML = `
       <p style="color:var(--add-fg); font-weight:600; margin-bottom:8px;">ติดตั้งสำเร็จ ${okCount}/${results.length} ค่าย</p>
       <ul class="modal-list">
-        ${results.map((r) => (r.ok ? `<li class="add">✓ ${r.agentId}</li>` : `<li class="rem">✕ ${r.agentId}: ${r.error}</li>`)).join('')}
+        ${results.map((r) => (r.ok ? `<li class="add">✓ ${escapeHtml(r.agentId)}</li>` : `<li class="rem">✕ ${escapeHtml(r.agentId)}: ${escapeHtml(r.error)}</li>`)).join('')}
       </ul>
     `;
   } catch (err) {

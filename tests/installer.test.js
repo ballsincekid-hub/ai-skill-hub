@@ -4,11 +4,14 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import {
+  assertSafeSkillId,
   inspectMatrix,
   installSkillForAgent,
   normalizeSkillFrontmatter,
+  resolveInside,
   uninstallSkillForAgent
 } from '../src/installer.js';
+import { parseGitHubRepo, validateBranchName } from '../src/github-fetcher.js';
 
 test('normalizeSkillFrontmatter adds or fixes name and description', () => {
   const rawNoFm = '# Hello\nBody text';
@@ -92,4 +95,15 @@ test('inspectMatrix detects Claude external marketplace plugins as read-only', (
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test('security validators block path traversal, bad repo URLs, and flag-like branches', () => {
+  assert.throws(() => resolveInside('/tmp/repo', '../etc/passwd'), /Path traversal/i);
+  assert.throws(() => assertSafeSkillId('..'), /Invalid skill id/i);
+  assert.throws(() => parseGitHubRepo('file:///etc/passwd'), /Unsupported GitHub URL/i);
+  assert.throws(() => validateBranchName('--upload-pack=evil'), /Invalid branch name/i);
+
+  const multiYaml = '---\nname: test\ndescription: |\n  Multi-line description\n---\nBody';
+  const normalized = normalizeSkillFrontmatter(multiYaml, 'test', 'Fallback');
+  assert.match(normalized, /Multi-line description/);
 });

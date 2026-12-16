@@ -42,19 +42,7 @@ export async function fetchTrendingSkills(period = 'week', { forceRefresh = fals
   }
 
   const json = await res.json();
-  const items = (json.items || []).map((repo, idx) => ({
-    rank: idx + 1,
-    id: repo.name.toLowerCase().replace(/[^a-z0-9-_]/g, '-'),
-    name: repo.name,
-    fullName: repo.full_name,
-    repoUrl: repo.html_url,
-    branch: repo.default_branch || 'main',
-    stars: repo.stargazers_count || 0,
-    description: repo.description || 'ไม่มีคำอธิบายจากผู้พัฒนา',
-    createdAt: repo.created_at,
-    updatedAt: repo.pushed_at || repo.updated_at,
-    topics: repo.topics || []
-  }));
+  const items = (json.items || []).map((repo, idx) => mapGitHubRepoItem(repo, idx));
 
   const payload = {
     period: validPeriod,
@@ -120,7 +108,10 @@ export async function searchGitHubSkills(keyword = '') {
       queries.map(async (query) => {
         const url = `https://api.github.com/search/repositories?q=${encodeURIComponent(query)}&sort=stars&order=desc&per_page=15`;
         const res = await fetch(url, { headers });
-        if (!res.ok) return { total_count: 0, items: [] };
+        if (!res.ok) {
+          const errText = await res.text().catch(() => '');
+          throw new Error(`GitHub Search API error (${res.status}): ${errText.slice(0, 120)}`);
+        }
         return res.json();
       })
     );

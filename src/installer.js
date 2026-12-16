@@ -11,6 +11,22 @@ function exists(p) {
   }
 }
 
+export function resolveInside(baseDir, relPath) {
+  const base = path.resolve(baseDir);
+  const resolved = path.resolve(base, relPath);
+  if (resolved !== base && !resolved.startsWith(base + path.sep)) {
+    throw new Error(`Path traversal detected: "${relPath}" escapes "${baseDir}"`);
+  }
+  return resolved;
+}
+
+export function assertSafeSkillId(skillId) {
+  if (typeof skillId !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9-_]*$/.test(skillId)) {
+    throw new Error(`Invalid skill id: "${skillId}"`);
+  }
+  return skillId;
+}
+
 export function readHubState(skillsDir) {
   const filePath = path.join(skillsDir, STATE_FILENAME);
   if (!exists(filePath)) {
@@ -36,7 +52,8 @@ export function writeHubState(skillsDir, state) {
 }
 
 /**
- * Ensures SKILL.md has valid YAML frontmatter with matching `name` and non-empty `description`.
+ * Ensures SKILL.md has valid YAML frontmatter with non-empty `name` and `description`.
+ * Preserves existing non-empty `name` and multi-line YAML descriptions.
  */
 export function normalizeSkillFrontmatter(content, folderName, fallbackDesc = 'Curated AI skill.') {
   const normalizedLineEndings = content.replace(/\r\n/g, '\n');
@@ -53,18 +70,22 @@ export function normalizeSkillFrontmatter(content, folderName, fallbackDesc = 'C
   let hasName = false;
   let hasDesc = false;
 
-  const updatedLines = lines.map((line) => {
+  const updatedLines = lines.map((line, idx) => {
     if (/^name\s*:/.test(line)) {
       hasName = true;
       return `name: ${folderName}`;
     }
     if (/^description\s*:/.test(line)) {
       const val = line.replace(/^description\s*:\s*/, '').trim();
+      hasDesc = true;
+      // Support YAML multiline block scalars (| or >) if next line is indented
+      if (val === '|' || val === '>' || val === '|-' || val === '>-') {
+        const nextLine = lines[idx + 1] || '';
+        if (/^\s+\S/.test(nextLine)) return line;
+      }
       if (val && val !== '""' && val !== "''") {
-        hasDesc = true;
         return line;
       }
-      hasDesc = true;
       return `description: ${JSON.stringify(safeDesc)}`;
     }
     return line;
@@ -255,6 +276,7 @@ export function inspectMatrix(catalog, detectedAgents) {
  * Installs a skill from a fetched temporary repo directory to a specific agent.
  */
 export function installSkillForAgent(skill, agent, repoDir, commitSha) {
+  assertSafeSkillId(skill.id);
   const installedPaths = [];
 
   if (skill.strategy === 'single' || skill.strategy === 'per-agent') {
@@ -262,16 +284,16 @@ export function installSkillForAgent(skill, agent, repoDir, commitSha) {
       skill.strategy === 'single'
         ? skill.subpath || '.'
         : (skill.agentSubpaths && skill.agentSubpaths[agent.id]) || skill.defaultSubpath || '.';
-    const srcDir = path.resolve(repoDir, subpath);
+    const srcDir = resolveInside(repoDir, subpath);
     if (!exists(srcDir)) {
       throw new Error(`Source subpath "${subpath}" not found in repo for ${skill.id}`);
     }
-    const destDir = path.join(agent.skillsDir, skill.id);
+    const destDir = resolveInside(agent.skillsDir, skill.id);
     atomicReplaceDir(srcDir, destDir, skill.id, skill.description);
     installedPaths.push(destDir);
   } else if (skill.strategy === 'pack') {
     if (agent.id === 'antigravity' && agent.pluginsDir) {
-      const pluginDest = path.join(agent.pluginsDir, skill.id);
+      const pluginDest = resolveInside(agent.pluginsDir, skill.id);
       atomicReplaceDir(repoDir, pluginDest, null, skill.description);
 
       // Ensure plugin.json exists for Antigravity
@@ -285,19 +307,20 @@ export function installSkillForAgent(skill, agent, repoDir, commitSha) {
       }
 
       // Normalize SKILL.md inside packSkillsDir (supports flat or nested category folders)
-      const packSkillsPath = path.join(pluginDest, skill.packSkillsDir);
+      const packSkillsPath = resolveInside(pluginDest, skill.packSkillsDir);
       for (const found of findSkillDirs(packSkillsPath)) {
         normalizeSkillFolder(found.dir, found.name, skill.description);
       }
       installedPaths.push(pluginDest);
     } else {
-      const packSrcRoot = path.resolve(repoDir, skill.packSkillsDir);
+      const packSrcRoot = resolveInside(repoDir, skill.packSkillsDir);
       if (!exists(packSrcRoot)) {
         throw new Error(`Pack directory "${skill.packSkillsDir}" not found in repo for ${skill.id}`);
       }
       const subSkills = findSkillDirs(packSrcRoot);
       for (const sub of subSkills) {
-        const subDest = path.join(agent.skillsDir, sub.name);
+        assertSafeSkillId(sub.name);
+        const subDest = resolveInside(agent.skillsDir, sub.name);
         atomicReplaceDir(sub.dir, subDest, sub.name, skill.description);
         installedPaths.push(subDest);
       }
