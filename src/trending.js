@@ -68,36 +68,8 @@ export async function fetchTrendingSkills(period = 'week', { forceRefresh = fals
 
 const searchCache = new Map();
 
-/**
- * Searches all of GitHub for AI skill repositories matching a keyword (`topic:agent-skills`).
- */
-export async function searchGitHubSkills(keyword = '') {
-  const q = keyword.trim();
-  if (!q) return { keyword: '', totalCount: 0, items: [] };
-
-  const cacheKey = q.toLowerCase();
-  const cached = searchCache.get(cacheKey);
-  if (cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) {
-    return cached;
-  }
-
-  const query = `${q} topic:agent-skills`;
-  const url = `https://api.github.com/search/repositories?q=${encodeURIComponent(query)}&sort=stars&order=desc&per_page=15`;
-
-  const res = await fetch(url, {
-    headers: {
-      Accept: 'application/vnd.github+json',
-      'User-Agent': 'ai-skill-hub'
-    }
-  });
-
-  if (!res.ok) {
-    const errText = await res.text().catch(() => '');
-    throw new Error(`GitHub Search API error (${res.status}): ${errText.slice(0, 160)}`);
-  }
-
-  const json = await res.json();
-  const items = (json.items || []).map((repo, idx) => ({
+function mapGitHubRepoItem(repo, idx = 0) {
+  return {
     rank: idx + 1,
     id: repo.name.toLowerCase().replace(/[^a-z0-9-_]/g, '-'),
     name: repo.name,
@@ -109,11 +81,69 @@ export async function searchGitHubSkills(keyword = '') {
     createdAt: repo.created_at,
     updatedAt: repo.pushed_at || repo.updated_at,
     topics: repo.topics || []
-  }));
+  };
+}
+
+/**
+ * Searches all of GitHub for AI skill repositories matching a keyword (`topic:agent-skills` + `topic:skills`, or exact `owner/repo`).
+ */
+export async function searchGitHubSkills(keyword = '') {
+  const q = keyword.trim();
+  if (!q) return { keyword: '', totalCount: 0, items: [] };
+
+  const cacheKey = q.toLowerCase();
+  const cached = searchCache.get(cacheKey);
+  if (cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) {
+    return cached;
+  }
+
+  const headers = {
+    Accept: 'application/vnd.github+json',
+    'User-Agent': 'ai-skill-hub'
+  };
+
+  const mergedMap = new Map();
+  let totalCount = 0;
+
+  // 1. Direct owner/repo lookup if user typed "owner/repo"
+  if (/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(q)) {
+    const directRes = await fetch(`https://api.github.com/repos/${q}`, { headers });
+    if (directRes.ok) {
+      const repo = await directRes.json();
+      mergedMap.set(repo.full_name.toLowerCase(), mapGitHubRepoItem(repo));
+      totalCount = 1;
+    }
+  } else {
+    // 2. Search across both topic:agent-skills and topic:skills
+    const queries = [`${q} topic:agent-skills`, `${q} topic:skills`];
+    const responses = await Promise.all(
+      queries.map(async (query) => {
+        const url = `https://api.github.com/search/repositories?q=${encodeURIComponent(query)}&sort=stars&order=desc&per_page=15`;
+        const res = await fetch(url, { headers });
+        if (!res.ok) return { total_count: 0, items: [] };
+        return res.json();
+      })
+    );
+
+    for (const json of responses) {
+      totalCount = Math.max(totalCount, json.total_count || 0);
+      for (const repo of json.items || []) {
+        const key = repo.full_name.toLowerCase();
+        if (!mergedMap.has(key)) {
+          mergedMap.set(key, mapGitHubRepoItem(repo));
+        }
+      }
+    }
+  }
+
+  const items = Array.from(mergedMap.values())
+    .sort((a, b) => b.stars - a.stars)
+    .slice(0, 15)
+    .map((item, idx) => ({ ...item, rank: idx + 1 }));
 
   const payload = {
     keyword: q,
-    totalCount: json.total_count || items.length,
+    totalCount: Math.max(totalCount, items.length),
     fetchedAt: Date.now(),
     items
   };
