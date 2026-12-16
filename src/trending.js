@@ -66,6 +66,61 @@ export async function fetchTrendingSkills(period = 'week', { forceRefresh = fals
   return payload;
 }
 
+const searchCache = new Map();
+
+/**
+ * Searches all of GitHub for AI skill repositories matching a keyword (`topic:agent-skills`).
+ */
+export async function searchGitHubSkills(keyword = '') {
+  const q = keyword.trim();
+  if (!q) return { keyword: '', totalCount: 0, items: [] };
+
+  const cacheKey = q.toLowerCase();
+  const cached = searchCache.get(cacheKey);
+  if (cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) {
+    return cached;
+  }
+
+  const query = `${q} topic:agent-skills`;
+  const url = `https://api.github.com/search/repositories?q=${encodeURIComponent(query)}&sort=stars&order=desc&per_page=15`;
+
+  const res = await fetch(url, {
+    headers: {
+      Accept: 'application/vnd.github+json',
+      'User-Agent': 'ai-skill-hub'
+    }
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`GitHub Search API error (${res.status}): ${errText.slice(0, 160)}`);
+  }
+
+  const json = await res.json();
+  const items = (json.items || []).map((repo, idx) => ({
+    rank: idx + 1,
+    id: repo.name.toLowerCase().replace(/[^a-z0-9-_]/g, '-'),
+    name: repo.name,
+    fullName: repo.full_name,
+    repoUrl: repo.html_url,
+    branch: repo.default_branch || 'main',
+    stars: repo.stargazers_count || 0,
+    description: repo.description || 'ไม่มีคำอธิบายจากผู้พัฒนา',
+    createdAt: repo.created_at,
+    updatedAt: repo.pushed_at || repo.updated_at,
+    topics: repo.topics || []
+  }));
+
+  const payload = {
+    keyword: q,
+    totalCount: json.total_count || items.length,
+    fetchedAt: Date.now(),
+    items
+  };
+  searchCache.set(cacheKey, payload);
+  return payload;
+}
+
 /**
  * Classifies a repository's file path list into single, per-agent, or pack strategy.
  */

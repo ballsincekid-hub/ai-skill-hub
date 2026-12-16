@@ -8,7 +8,7 @@ import { detectAgents } from './agents.js';
 import { loadCatalog, validateCatalog } from './catalog.js';
 import { fetchRepoToTemp, getRemoteCommitSha } from './github-fetcher.js';
 import { inspectMatrix, installSkillForAgent, uninstallSkillForAgent } from './installer.js';
-import { fetchTrendingSkills, inspectGitHubRepoStructure } from './trending.js';
+import { fetchTrendingSkills, inspectGitHubRepoStructure, searchGitHubSkills } from './trending.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -175,6 +175,23 @@ export function createAppServer({ catalogPath = path.join(ROOT_DIR, 'catalog.jso
         return sendJson(res, 200, {
           ...trending,
           items: trending.items.map((item) => ({
+            ...item,
+            inCatalog: existingUrls.has(item.repoUrl.replace(/\.git$/, '').toLowerCase())
+          }))
+        });
+      }
+
+      // API: GET /api/github/search?q=keyword
+      if (req.method === 'GET' && urlPath === '/api/github/search') {
+        const parsedUrl = new URL(req.url, 'http://127.0.0.1');
+        const q = parsedUrl.searchParams.get('q') || '';
+        const searchRes = await searchGitHubSkills(q);
+        const catalog = loadCatalog(catalogPath);
+        const existingUrls = new Set(catalog.skills.map((s) => s.repoUrl.replace(/\.git$/, '').toLowerCase()));
+
+        return sendJson(res, 200, {
+          ...searchRes,
+          items: searchRes.items.map((item) => ({
             ...item,
             inCatalog: existingUrls.has(item.repoUrl.replace(/\.git$/, '').toLowerCase())
           }))

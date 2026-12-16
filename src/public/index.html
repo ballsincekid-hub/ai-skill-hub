@@ -32,6 +32,7 @@
     <nav class="main-tabs">
       <button class="main-tab active" data-view-tab="catalog">คลังสกิลของฉัน (Catalog)</button>
       <button class="main-tab" data-view-tab="trending">🔥 Trending Top 10 (GitHub)</button>
+      <button class="main-tab" data-view-tab="search">🔍 ค้นหาสกิลบน GitHub</button>
     </nav>
 
     <!-- VIEW 1: CATALOG MATRIX -->
@@ -69,6 +70,21 @@
       </section>
 
       <section id="trendingList" class="trending-list"></section>
+    </div>
+
+    <!-- VIEW 3: GITHUB SKILL SEARCH -->
+    <div id="searchView" style="display: none;">
+      <section class="toolbar">
+        <div style="display:flex; gap:8px; flex:1; max-width:540px;">
+          <input type="text" class="search-input" id="ghSearchInput" style="flex:1; width:auto;" placeholder="ค้นหาสกิล AI บน GitHub เช่น react, tdd, figma, docker..." />
+          <button class="btn btn-accent" id="ghSearchBtn">🔍 ค้นหา</button>
+        </div>
+        <span class="mono" id="ghSearchMeta" style="font-size:12px; color:var(--muted);">กรองเฉพาะ Repo ที่มี topic: agent-skills</span>
+      </section>
+
+      <section id="ghSearchList" class="trending-list">
+        <div class="trending-card" style="justify-content:center; color:var(--muted);">พิมพ์คำค้นหาด้านบนแล้วกด Enter เพื่อค้นหาสกิล AI จาก GitHub ทั้งหมด</div>
+      </section>
     </div>
   </main>
 

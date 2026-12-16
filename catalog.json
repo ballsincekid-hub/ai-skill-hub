@@ -22,7 +22,10 @@
       "branch": "main",
       "strategy": "pack",
       "packSkillsDir": "skills",
-      "detectMarkerSkills": ["using-superpowers", "brainstorming"],
+      "detectMarkerSkills": [
+        "using-superpowers",
+        "brainstorming"
+      ],
       "knownPackSkills": [
         "brainstorming",
         "dispatching-parallel-agents",
@@ -49,7 +52,11 @@
       "branch": "main",
       "strategy": "pack",
       "packSkillsDir": "skills",
-      "detectMarkerSkills": ["tdd", "grill-me", "codebase-design"],
+      "detectMarkerSkills": [
+        "tdd",
+        "grill-me",
+        "codebase-design"
+      ],
       "knownPackSkills": [
         "ask-matt",
         "code-review",
@@ -118,7 +125,9 @@
       "branch": "main",
       "strategy": "pack",
       "packSkillsDir": ".claude/skills",
-      "detectMarkerSkills": ["ui-ux-pro-max"],
+      "detectMarkerSkills": [
+        "ui-ux-pro-max"
+      ],
       "knownPackSkills": [
         "ui-ux-pro-max",
         "design-system",
@@ -127,6 +136,29 @@
         "design",
         "slides",
         "banner-design"
+      ]
+    },
+    {
+      "id": "rea",
+      "name": "rea",
+      "category": "workflow",
+      "description": "Reverse engineer anything, Reimagine everything. RE anything from app behavior down to native binaries.   Discord:                  https://discord.gg/reatools",
+      "repoUrl": "https://github.com/morluto/rea",
+      "branch": "main",
+      "strategy": "pack",
+      "packSkillsDir": ".agents/skills",
+      "detectMarkerSkills": [
+        "rea-analysis-optimization",
+        "rea-artifact-format"
+      ],
+      "knownPackSkills": [
+        "rea-analysis-optimization",
+        "rea-artifact-format",
+        "rea-bug-fix",
+        "rea-changelog-update",
+        "rea-ci-tests-audit",
+        "rea-tool-design",
+        "reverse-engineer-anything"
       ]
     }
   ]

@@ -10,7 +10,8 @@ const state = {
   collapsedCategories: new Set(),
   activeView: 'catalog',
   trendingPeriod: 'week',
-  trendingData: null
+  trendingData: null,
+  ghSearchData: null
 };
 
 // Theme initialization
@@ -533,6 +534,7 @@ document.querySelectorAll('[data-view-tab]').forEach((btn) => {
     document.querySelectorAll('[data-view-tab]').forEach((b) => b.classList.toggle('active', b.dataset.viewTab === view));
     document.getElementById('catalogView').style.display = view === 'catalog' ? 'block' : 'none';
     document.getElementById('trendingView').style.display = view === 'trending' ? 'block' : 'none';
+    document.getElementById('searchView').style.display = view === 'search' ? 'block' : 'none';
     if (view === 'trending' && !state.trendingData) {
       loadTrending(state.trendingPeriod, false);
     }
@@ -569,10 +571,12 @@ async function loadTrending(period, forceRefresh) {
 }
 
 function renderTrending() {
-  const listEl = document.getElementById('trendingList');
-  const items = state.trendingData?.items || [];
+  renderGitHubSkillList(document.getElementById('trendingList'), state.trendingData?.items || [], 'ไม่พบสกิลใหม่ในช่วงเวลานี้บน GitHub');
+}
+
+function renderGitHubSkillList(listEl, items, emptyText) {
   if (items.length === 0) {
-    listEl.innerHTML = `<div class="trending-card" style="justify-content:center; color:var(--muted);">ไม่พบสกิลใหม่ในช่วงเวลานี้บน GitHub</div>`;
+    listEl.innerHTML = `<div class="trending-card" style="justify-content:center; color:var(--muted);">${emptyText}</div>`;
     return;
   }
 
@@ -595,25 +599,55 @@ function renderTrending() {
           ${
             item.inCatalog
               ? `<span class="skill-tag mono" style="color:var(--add-fg); border-color:var(--add-fg);">✓ อยู่ใน Catalog แล้ว</span>`
-              : `<button class="btn" data-add-catalog="${item.rank}">+ เพิ่มเข้า Catalog</button>`
+              : `<button class="btn" data-add-catalog-url="${item.repoUrl}">+ เพิ่มเข้า Catalog</button>`
           }
-          <button class="btn btn-accent" data-quick-install="${item.rank}">ติดตั้งลงทุก AI ทันที</button>
+          <button class="btn btn-accent" data-quick-install-url="${item.repoUrl}">ติดตั้งลงทุก AI ทันที</button>
         </div>
       </div>`
     )
     .join('');
 
-  listEl.querySelectorAll('[data-add-catalog]').forEach((btn) => {
-    btn.addEventListener('click', () => addTrendingToCatalog(Number(btn.dataset.addCatalog)));
+  listEl.querySelectorAll('[data-add-catalog-url]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const item = items.find((i) => i.repoUrl === btn.dataset.addCatalogUrl);
+      if (item) addTrendingToCatalog(item);
+    });
   });
 
-  listEl.querySelectorAll('[data-quick-install]').forEach((btn) => {
-    btn.addEventListener('click', () => quickInstallTrending(Number(btn.dataset.quickInstall)));
+  listEl.querySelectorAll('[data-quick-install-url]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const item = items.find((i) => i.repoUrl === btn.dataset.quickInstallUrl);
+      if (item) quickInstallTrending(item);
+    });
   });
 }
 
-async function addTrendingToCatalog(rank) {
-  const item = (state.trendingData?.items || []).find((i) => i.rank === rank);
+// ==================== GITHUB SKILL SEARCH ====================
+document.getElementById('ghSearchBtn').addEventListener('click', runGitHubSearch);
+document.getElementById('ghSearchInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') runGitHubSearch();
+});
+
+async function runGitHubSearch() {
+  const q = document.getElementById('ghSearchInput').value.trim();
+  const listEl = document.getElementById('ghSearchList');
+  const metaEl = document.getElementById('ghSearchMeta');
+  if (!q) return;
+
+  listEl.innerHTML = `<div class="trending-card" style="justify-content:center; color:var(--muted);">⏳ กำลังค้นหา "${q}" บน GitHub...</div>`;
+  try {
+    const res = await fetch(`/api/github/search?q=${encodeURIComponent(q)}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'ค้นหาไม่สำเร็จ');
+    state.ghSearchData = data;
+    metaEl.textContent = `พบทั้งหมด ${data.totalCount.toLocaleString()} Repo (แสดง Top ${data.items.length})`;
+    renderGitHubSkillList(listEl, data.items, `ไม่พบสกิล AI ที่ตรงกับ "${q}"`);
+  } catch (err) {
+    listEl.innerHTML = `<div class="trending-card" style="color:var(--rem-fg);">เกิดข้อผิดพลาด: ${err.message}</div>`;
+  }
+}
+
+async function addTrendingToCatalog(item) {
   if (!item) return;
 
   const modal = document.getElementById('confirmModal');
@@ -647,6 +681,11 @@ async function addTrendingToCatalog(rank) {
     item.inCatalog = true;
     if (data.state) applyServerState(data.state);
     renderTrending();
+    if (state.ghSearchData) {
+      const match = state.ghSearchData.items.find((i) => i.repoUrl === item.repoUrl);
+      if (match) match.inCatalog = true;
+      renderGitHubSkillList(document.getElementById('ghSearchList'), state.ghSearchData.items, '');
+    }
 
     title.textContent = 'เพิ่มเข้า Catalog สำเร็จ';
     body.innerHTML = `<p style="color:var(--add-fg); font-weight:600;">✓ เพิ่ม <strong>${data.skill.name}</strong> (${data.skill.strategy}) เข้า <code>catalog.json</code> เรียบร้อยแล้ว</p>`;
@@ -659,8 +698,7 @@ async function addTrendingToCatalog(rank) {
   }
 }
 
-async function quickInstallTrending(rank) {
-  const item = (state.trendingData?.items || []).find((i) => i.rank === rank);
+async function quickInstallTrending(item) {
   if (!item) return;
 
   const modal = document.getElementById('confirmModal');
