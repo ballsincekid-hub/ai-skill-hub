@@ -1,0 +1,97 @@
+<div align="center">
+
+# ai-skill-hub
+
+**คลังสกิลคัดสรรและแผงควบคุมการติดตั้งกลาง (Stateful AI Skill Manager) สำหรับซิงก์สกิลไปยัง AI Coding Agents หลายค่ายในเครื่องเดียว**
+
+[English](README.md) | ภาษาไทย
+
+</div>
+
+---
+
+## ภาพรวม (Overview)
+
+หากคุณใช้ AI Coding Agents หลายค่ายในเครื่องเดียวกัน (เช่น Antigravity / Gemini, Claude Code, Codex, Cursor, GitHub Copilot, Windsurf, OpenCode) การตามลงสกิลชุดโปรดทีละค่ายหรือเวลาเปลี่ยนเครื่องใหม่มักยุ่งยากและไม่เท่ากัน
+
+**`ai-skill-hub`** ช่วยแก้ปัญหานี้ด้วยหน้าเว็บ Local Dashboard ที่ไม่ต้องลง `npm install` หรือ Build ใดๆ เพียงโคลนโปรเจคแล้วดับเบิลคลิก `run.bat` ก็สามารถจัดการสกิลทั้งหมดได้จากหน้า **Precision HUD Matrix** หน้าเดียว:
+
+- **Zero-Dependency เปิดติดทันที:** พัฒนาด้วย Built-in Modules ของ Node.js ล้วน ไม่ต้องโหลด `node_modules`
+- **ตรวจจับเฉพาะ AI ที่มีในเครื่องจริง:** สแกนหา AI Agents ระดับ Global ในเครื่อง และแสดงเฉพาะค่ายที่ติดตั้งอยู่
+- **ซิงก์สองทางแบบแม่นยำ (Declarative Two-Way Sync):**
+  - เปิดมาตรวจเจอสกิลที่ลงไว้แล้วจะติ๊กถูกให้อัตโนมัติ
+  - ติ๊กเพิ่มแล้วกด Save เพื่อดึงเวอร์ชันล่าสุดจาก GitHub ต้นทางมาติดตั้ง
+  - ติ๊กออกเพื่อถอนการติดตั้งอย่างสะอาด (รวมถึงสกิลแบบแพ็กอย่าง `superpowers` หรือ `ui-ux-pro-max`) โดยไม่แตะต้องสกิลอื่นของผู้ใช้
+- **ปรับ Frontmatter อัตโนมัติ:** ตรวจสอบและเติม `name` กับ `description` ใน `SKILL.md` ให้ถูกต้องตามมาตรฐานทุกค่าย
+- **เช็คอัปเดตล่าสุด:** เทียบ Commit SHA กับ GitHub ต้นทางได้ในคลิกเดียว
+
+---
+
+## ค่าย AI ที่รองรับ
+
+| ค่าย AI | โฟลเดอร์ที่ใช้ตรวจจับ | โฟลเดอร์ติดตั้งสกิล (Global) |
+|---|---|---|
+| **Antigravity / Gemini** | `~/.gemini/config` หรือ `~/.gemini` | `~/.gemini/config/skills` (และ `plugins/` สำหรับสกิลแบบ Pack) |
+| **Claude Code** | `~/.claude` | `~/.claude/skills` |
+| **Codex** | `~/.codex` | `~/.codex/skills` |
+| **Cursor** | `~/.cursor` | `~/.cursor/skills` |
+| **GitHub Copilot** | `~/.copilot` | `~/.copilot/skills` |
+| **Windsurf** | `~/.codeium/windsurf` | `~/.codeium/windsurf/skills` |
+| **OpenCode** | `~/.config/opencode` | `~/.config/opencode/skills` |
+
+---
+
+## สิ่งที่ต้องมีในเครื่อง
+
+- **Node.js 18 ขึ้นไป** ([ดาวน์โหลด Node.js](https://nodejs.org/))
+- **Git** (แนะนำสำหรับ `git clone` แบบเร็ว หากไม่มีระบบจะสลับไปโหลดไฟล์ ZIP จาก GitHub แล้วแตกไฟล์ด้วย `tar` ของ Windows อัตโนมัติ)
+
+---
+
+## วิธีเริ่มต้นใช้งาน
+
+```bash
+git clone https://github.com/ballsincekid-hub/ai-skill-hub.git
+cd ai-skill-hub
+```
+
+- **บน Windows:** ดับเบิลคลิกไฟล์ **`run.bat`** ระบบจะเปิด Local Server และเด้งหน้าเว็บ Dashboard ขึ้นมาให้ทันที
+- **ผ่าน Terminal:**
+  ```bash
+  npm start
+  ```
+  จากนั้นเปิดเบราว์เซอร์ไปที่ `http://127.0.0.1:3456`
+
+---
+
+## โครงสร้างโปรเจค
+
+```text
+ai-skill-hub/
+├── run.bat                         # ไฟล์ดับเบิลคลิกรันบน Windows
+├── catalog.json                    # สารบัญหมวดหมู่และรายชื่อสกิลคัดสรร
+├── package.json                    # ข้อมูลโปรเจคและคำสั่งรัน/เทสต์ (ไม่มี dependencies)
+├── src/
+│   ├── server.js                   # Local HTTP Server และ JSON API
+│   ├── agents.js                   # ตัวตรวจจับ AI Agents ในเครื่อง
+│   ├── catalog.js                  # ตัวโหลดและตรวจสอบ catalog.json
+│   ├── github-fetcher.js           # ตัวดึงไฟล์ล่าสุดและเช็ค Commit SHA จาก GitHub
+│   ├── installer.js                # ตัวติดตั้งแบบ Atomic, ปรับ Frontmatter และถอนการติดตั้ง
+│   └── public/                     # หน้าเว็บ Precision HUD Dashboard (Vanilla HTML/CSS/JS)
+├── .agents/skills/add-hub-skill/   # Project Skill สำหรับให้ AI ช่วยเพิ่มสกิลใหม่เข้า catalog.json
+└── tests/                          # ชุดทดสอบอัตโนมัติ (node --test)
+```
+
+---
+
+## การเพิ่มสกิลใหม่เข้าโปรเจค
+
+โปรเจคนี้มี Project Skill ประจำโปรเจคอยู่ที่ [`.agents/skills/add-hub-skill/SKILL.md`](.agents/skills/add-hub-skill/SKILL.md) เมื่อเปิดโฟลเดอร์โปรเจคใน AI Coding Agent คุณสามารถส่งลิงก์ GitHub ของสกิลใหม่ให้ AI ช่วยวิเคราะห์และเพิ่มลง `catalog.json` แล้ว `git commit` & `git push` ได้ทันที
+
+---
+
+## การรันชุดทดสอบ (Tests)
+
+```bash
+npm test
+```
