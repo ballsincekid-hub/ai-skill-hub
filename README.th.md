@@ -16,6 +16,10 @@
 
 [English](README.md) · **ภาษาไทย**
 
+<br><br>
+
+<img src="docs/assets/dashboard-preview.png" alt="ai-skill-hub Precision HUD Dashboard" width="100%" />
+
 </div>
 
 ---
