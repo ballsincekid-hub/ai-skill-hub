@@ -264,7 +264,8 @@ body {
 
 .hud-table {
   table-layout: fixed;
-  width: max-content;
+  width: 100%;
+  min-width: max-content;
   border-collapse: separate;
   border-spacing: 0;
 }
@@ -313,9 +314,7 @@ body {
 .agent-col-header,
 .agent-cell {
   text-align: center !important;
-  width: 118px;
   min-width: 118px;
-  max-width: 118px;
 }
 
 .agent-select-list {
