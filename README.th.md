@@ -24,16 +24,7 @@
 
 `ai-skill-hub` เป็น Local Web Dashboard แบบ Zero-Dependency สำหรับจัดการและซิงก์สกิลมาตรฐาน `SKILL.md` ไปยัง AI Coding Agents หลายค่ายที่ติดตั้งอยู่บนเครื่องเดียวกัน
 
-### ความสามารถหลัก
-
-| หัวข้อ | รายละเอียด |
-|---|---|
-| **Zero-Dependency Server** | พัฒนาด้วย Built-in Modules ของ Node.js ล้วน (`node:http`, `node:fs/promises`, `node:child_process`) ไม่มีขั้นตอน `npm install` หรือ Build |
-| **ตรวจจับ AI ในเครื่อง** | สแกนโฟลเดอร์ระดับ Global เพื่อแสดงเฉพาะค่าย AI ที่ติดตั้งอยู่จริง พร้อมระบบเลือกและบันทึกการแสดงผลรายค่าย |
-| **ซิงก์สองทางแบบแม่นยำ** | แสดงสถานะการติดตั้งจริงบนดิสก์ ติดตั้งเวอร์ชันล่าสุดจาก GitHub ต้นทาง และถอนการติดตั้ง (รวมถึงแพ็กย่อย) โดยไม่กระทบสกิลอื่น |
-| **ปรับ Frontmatter อัตโนมัติ** | ตรวจสอบและปรับ YAML Frontmatter (`name` และ `description`) ใน `SKILL.md` ระหว่างติดตั้งให้ตรงตามมาตรฐานแต่ละค่าย |
-| **ค้นหาสกิลจาก GitHub** | แสดงอันดับสกิล `agent-skills` ยอดนิยม 10 อันดับแยกตาม วัน / สัปดาห์ / เดือน / ปี และค้นหา Repo ทั่ว GitHub ด้วยคำค้นหาหรือ `owner/repo` |
-| **ตรวจสอบเวอร์ชัน** | เปรียบเทียบ Commit SHA ที่ติดตั้งไว้กับ Branch ต้นทางบน GitHub ผ่าน `git ls-remote` หรือ GitHub API |
+ระบบจะสแกนหาโฟลเดอร์ Global ของค่าย AI ที่มีอยู่จริงในเครื่อง เทียบสถานะกับคลังสกิล (`catalog.json`) และเปิดให้ติดตั้ง อัปเดต หรือถอนการติดตั้งข้ามค่ายได้จากหน้าจอ **Precision HUD** หน้าเดียว
 
 ---
 
@@ -52,7 +43,7 @@
 npx --yes github:ballsincekid-hub/ai-skill-hub
 ```
 
-คำสั่งนี้จะสตาร์ท Local HTTP Server และเปิดหน้า Dashboard ในเบราว์เซอร์อัตโนมัติ
+คำสั่งนี้จะสตาร์ท Local HTTP Server และเปิดหน้า Dashboard ในเบราว์เซอร์อัตโนมัติ (สามารถส่ง `--no-open` เพื่อรันโดยไม่เปิดเบราว์เซอร์ หรือกำหนด `PORT=<number>` เพื่อระบุพอร์ตเองได้)
 
 ### 2. รันจากไฟล์ Runtime ZIP (Windows)
 
@@ -69,7 +60,47 @@ cd ai-skill-hub
 npm start
 ```
 
-บน Windows สามารถเปิดผ่าน `run.bat` เพื่อสตาร์ท Server และเปิด `http://127.0.0.1:3456` ได้เช่นกัน
+บน Windows สามารถเปิดผ่าน `run.bat` เพื่อสตาร์ท Server และเปิด `http://127.0.0.1:3456` ได้เช่นกัน (หากพอร์ต `3456` ไม่ว่าง ระบบจะสุ่มพอร์ตว่างให้อัตโนมัติ)
+
+---
+
+## คู่มือการใช้งานหน้าเว็บ
+
+### แท็บที่ 1: จัดการสกิล (Catalog)
+
+- **การ์ดสถานะ AI และการเลือกค่ายที่แสดง:** ด้านบนแสดงค่าย AI ที่ตรวจพบในเครื่องพร้อมโลโก้และโฟลเดอร์ปลายทาง กดปุ่ม **`⚙ เลือก AI ที่แสดง`** เพื่อเลือกเปิด-ปิดค่าย AI ที่ต้องการแสดงในตาราง โดยค่าที่เลือกจะถูกบันทึกไว้ใน `~/.ai-skill-hub-prefs.json` และจำไว้ในการเปิดครั้งถัดไป
+- **ความหมายของสถานะในตาราง Matrix:**
+  - **`✓` สีฟ้าทึบ** — ติดตั้งอยู่แล้วบนดิสก์
+  - **`+` สีเขียว** — เลือกรอติดตั้ง (ดึงไฟล์ล่าสุดจาก GitHub เมื่อกดบันทึก)
+  - **`−` สีแดง** — เลือกรอถอนการติดตั้ง (ลบไฟล์ของสกิลนั้นออกเมื่อกดบันทึก)
+  - **`✓` เส้นประ (`ลงผ่าน Plugin`)** — ตรวจพบว่าติดตั้งผ่านระบบ Plugin ภายในของค่ายนั้น (เช่น Claude/Codex) เมื่อคลิกจะมีหน้าต่างอธิบายและปุ่มให้เลือกติดตั้งลง `skills/` แทนได้
+- **การจัดการแบบกลุ่มและการค้นหา:** ค้นหาจากชื่อหรือคำอธิบาย กรองตามหมวดหมู่ พับ/กางหมวดหมู่ หรือกดเลือกทั้งแถว (ทุก AI ที่แสดง), ทั้งคอลัมน์ (AI ตัวเดียว) หรือทั้งหมวดได้
+- **ยอดดาวและตัวเช็คอัปเดต:** แสดงยอดดาว GitHub ของแต่ละสกิล (Cache 15 นาที) และมีปุ่ม **`⚡ เช็คอัปเดตล่าสุด`** เพื่อเทียบ Commit SHA ที่ติดตั้งไว้กับ Branch ต้นทางบน GitHub
+- **สลับ Theme:** กดปุ่ม `☀ / ☾ Theme` ด้านบนขวาเพื่อสลับโหมดมืด/สว่าง (บันทึกใน `localStorage`)
+
+### แท็บที่ 2: หาสกิลจาก GitHub
+
+- **ค้นหาสกิลทั่ว GitHub:** พิมพ์คำค้นหา (`topic:agent-skills` และ `topic:skills`) หรือพิมพ์ `owner/repo` โดยตรง (เช่น `obra/superpowers`)
+- **Trending Top 10:** แสดงสกิล `agent-skills` ยอดนิยม 10 อันดับที่สร้างในช่วง **วันนี้ (24 ชม.)**, **สัปดาห์นี้ (7 วัน)**, **เดือนนี้ (30 วัน)** หรือ **ปีนี้ (365 วัน)**
+- **การดำเนินการ:**
+  - **`+ เพิ่มเข้า Catalog`** — ตรวจสอบโครงสร้าง Repo ผ่าน GitHub API เพื่อจำแนกรูปแบบ (`single`, `per-agent` หรือ `pack`) และบันทึกลง `catalog.json`
+  - **`ติดตั้งลงทุก AI ทันที`** — ดึงไฟล์และติดตั้งลงทุกค่าย AI ที่ตรวจพบในเครื่อง
+
+---
+
+## รายชื่อสกิลตั้งต้นใน Catalog (17 สกิล)
+
+<details>
+<summary>ดูรายชื่อสกิลทั้งหมด 17 รายการแยกตามหมวดหมู่</summary>
+
+| หมวดหมู่ | รายชื่อสกิล |
+|---|---|
+| **กระบวนการทำงาน & วิศวกรรมซอฟต์แวร์** | `superpowers` (`obra/superpowers`), `mattpocock-skills` (`mattpocock/skills`), `ponytail` (`DietrichGebert/ponytail`), `gstack` (`garrytan/gstack`), `anthropics-skills` (`anthropics/skills`), `vercel-agent-skills` (`vercel-labs/agent-skills`) |
+| **ออกแบบ UI/UX, Frontend & Diagrams** | `impeccable` (`pbakaus/impeccable`), `ui-ux-pro-max` (`nextlevelbuilder/ui-ux-pro-max-skill`), `taste-skill` (`Leonxlnx/taste-skill`), `open-pencil` (`open-pencil/open-pencil`), `diagram-design` (`cathrynlavery/diagram-design`) |
+| **วิเคราะห์ Codebase, สถาปัตยกรรม & Research** | `archify` (`tt-a1i/archify`), `understand-anything` (`KnowifyLab/Understand-Anything`), `rea` (`morluto/rea`), `last30days-skill` (`mvanhorn/last30days-skill`) |
+| **ทดสอบระบบ & เชื่อมต่อเครื่องมือ** | `mobile-agent-testers` (`pierridotite/mobile-agent-testers`), `aipass-bridge-coordinator` (`Naovaf1/aipass-bridge-coordinator`) |
+
+</details>
 
 ---
 
@@ -87,6 +118,15 @@ npm start
 | **ZCode (Z.ai)** | `~/.zcode` | `~/.zcode/skills` |
 | **OpenClaw** | `~/.openclaw` | `~/.openclaw/skills` |
 | **Cline / Roo Code / Kiro / Trae / Amp / Goose / Augment / Continue / Factory Droid** | `~/.cline`, `~/.roo`, `~/.kiro`, `~/.trae`, `~/.config/amp`, `~/.config/goose`, `~/.augment`, `~/.continue`, `~/.factory` | `<detectPath>/skills` |
+
+---
+
+## รายละเอียดทางเทคนิคและความปลอดภัย
+
+- **ติดตั้งแบบ Atomic และ Non-Blocking:** ดึงไฟล์จาก GitHub ลง `os.tmpdir()` เพียงครั้งเดียวต่อการซิงก์ คัดลอกและจัดเตรียมผ่าน `node:fs/promises` เพื่อไม่ให้บล็อก Event Loop แล้วสลับโฟลเดอร์ปลายทางแบบ Atomic (พร้อมระบบลองซ้ำและ Fallback เมื่อติด Lock `EPERM`/`EBUSY` บน Windows)
+- **ปรับ Frontmatter อัตโนมัติ:** ตรวจสอบไฟล์ `SKILL.md` ทุกตัวให้มี `name` ตรงกับชื่อโฟลเดอร์และ `description` ที่ไม่ว่างเปล่า โดยคงค่า YAML แบบหลายบรรทัดไว้ครบถ้วน
+- **ถอนการติดตั้งแพ็กอย่างสะอาด:** บันทึกพาธที่ติดตั้งไว้ใน `<skillsDir>/.ai-skill-hub.json` ควบคู่กับ `knownPackSkills` ใน `catalog.json` เพื่อลบสกิลย่อยครบทุกตัวโดยไม่กระทบสกิลอื่นของผู้ใช้
+- **ความปลอดภัยของ Local Server:** ตรวจสอบ `Host` (`127.0.0.1` / `localhost` / `[::1]`), `Origin` และ `Content-Type: application/json` บนคำสั่ง `POST` รวมถึงตรวจสอบขอบเขตพาธ (`resolveInside`) และการ Escape HTML/URL บนหน้าเว็บ
 
 ---
 

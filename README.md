@@ -24,23 +24,14 @@
 
 `ai-skill-hub` is a zero-dependency local web dashboard for managing and synchronizing `SKILL.md`-based AI coding agent skills across multiple agents installed on the same machine.
 
-### Key Capabilities
-
-| Capability | Description |
-|---|---|
-| **Zero-Dependency Server** | Built exclusively with Node.js built-in modules (`node:http`, `node:fs/promises`, `node:child_process`). No `npm install` or build step. |
-| **Local Agent Detection** | Scans the user home directory and displays only the AI agents present on the machine, with persistent column visibility preferences. |
-| **Declarative Two-Way Sync** | Reflects current on-disk installation state, installs latest snapshots from upstream GitHub repositories, and cleanly removes selected skills or multi-skill packs. |
-| **Frontmatter Normalization** | Validates and normalizes `SKILL.md` YAML frontmatter (`name` and `description`) during installation for cross-agent compatibility. |
-| **GitHub Discover & Search** | Fetches Top 10 trending `agent-skills` repositories by day, week, month, or year, and searches GitHub repositories by keyword or `owner/repo`. |
-| **Update Verification** | Compares installed commit SHAs against upstream GitHub branches via `git ls-remote` or the GitHub API. |
+It scans global agent directories on your machine, compares them against a curated catalog (`catalog.json`), and lets you install, update, or cleanly uninstall skills across multiple AI tools from a single **Precision HUD** interface.
 
 ---
 
 ## Requirements
 
 - **Node.js 18+** ([nodejs.org](https://nodejs.org/))
-- **Git** *(optional; when absent, the fetcher downloads GitHub ZIP archives over HTTPS and extracts them with system `tar`)*
+- **Git** *(optional; when absent, the fetcher downloads GitHub ZIP archives over HTTPS and extracts them using the system `tar` command)*
 
 ---
 
@@ -52,7 +43,7 @@
 npx --yes github:ballsincekid-hub/ai-skill-hub
 ```
 
-Starts the local HTTP server and opens the dashboard in the default browser.
+Starts the local HTTP server and opens the dashboard in the default browser. Pass `--no-open` to start the server without opening a browser tab, or set `PORT=<number>` to specify a port.
 
 ### 2. Run from Runtime ZIP (Windows)
 
@@ -69,7 +60,47 @@ cd ai-skill-hub
 npm start
 ```
 
-On Windows, `run.bat` can also be used to start the server and open `http://127.0.0.1:3456`.
+On Windows, `run.bat` can also be used to start the server and open `http://127.0.0.1:3456` (if port `3456` is occupied, a free port is selected automatically).
+
+---
+
+## Dashboard Guide
+
+### Tab 1: Manage Skills (`Catalog`)
+
+- **Detected Agents & Visibility Filter:** The top HUD displays each AI agent detected on your machine along with its global skills path. Click **`⚙ Select Visible Agents`** to choose which agents appear in the matrix; preferences are saved to `~/.ai-skill-hub-prefs.json` and persist across restarts.
+- **Matrix Cell States:**
+  - **Solid `✓`** — Currently installed on disk.
+  - **Green `+`** — Queued for installation (fetches latest snapshot from GitHub on Save).
+  - **Red `−`** — Queued for removal (cleanly deletes managed files on Save).
+  - **Dashed `✓` (`Installed via Plugin`)** — Detected in the agent's built-in plugin marketplace (Claude/Codex). Clicking opens a dialog with details and an option to install into `skills/` instead.
+- **Bulk Actions & Filtering:** Search by skill name or description, filter by category, collapse or expand category groups, or toggle an entire row (all visible AIs), column (one AI), or category at once.
+- **GitHub Stars & Update Checker:** Displays cached GitHub star counts (`15m` cache) next to each skill. Click **`⚡ Check Updates`** to compare installed commit SHAs against upstream GitHub branches.
+- **Theme Toggle:** Switch between Dark and Light themes from the top bar (saved in browser `localStorage`).
+
+### Tab 2: Search GitHub (`Discover`)
+
+- **Global Skill Search:** Search GitHub repositories by keyword (`topic:agent-skills` and `topic:skills`) or enter an exact `owner/repo` slug (e.g., `obra/superpowers`).
+- **Trending Top 10:** View the highest-starred `agent-skills` repositories created within the last **Day (24h)**, **Week (7d)**, **Month (30d)**, or **Year (365d)**.
+- **Actions:**
+  - **`+ Add to Catalog`** — Inspects the repository tree via GitHub API, classifies its structure (`single`, `per-agent`, or `pack`), and adds it to `catalog.json`.
+  - **`Install to All AIs`** — Fetches and installs the skill directly to all detected agents on the machine.
+
+---
+
+## Included Curated Catalog (17 Skills)
+
+<details>
+<summary>View all 17 curated skills grouped by category</summary>
+
+| Category | Skills |
+|---|---|
+| **Core Engineering & Workflow** | `superpowers` (`obra/superpowers`), `mattpocock-skills` (`mattpocock/skills`), `ponytail` (`DietrichGebert/ponytail`), `gstack` (`garrytan/gstack`), `anthropics-skills` (`anthropics/skills`), `vercel-agent-skills` (`vercel-labs/agent-skills`) |
+| **UI/UX, Frontend & Diagrams** | `impeccable` (`pbakaus/impeccable`), `ui-ux-pro-max` (`nextlevelbuilder/ui-ux-pro-max-skill`), `taste-skill` (`Leonxlnx/taste-skill`), `open-pencil` (`open-pencil/open-pencil`), `diagram-design` (`cathrynlavery/diagram-design`) |
+| **Codebase, Architecture & Research** | `archify` (`tt-a1i/archify`), `understand-anything` (`KnowifyLab/Understand-Anything`), `rea` (`morluto/rea`), `last30days-skill` (`mvanhorn/last30days-skill`) |
+| **Testing & Integrations** | `mobile-agent-testers` (`pierridotite/mobile-agent-testers`), `aipass-bridge-coordinator` (`Naovaf1/aipass-bridge-coordinator`) |
+
+</details>
 
 ---
 
@@ -87,6 +118,15 @@ On Windows, `run.bat` can also be used to start the server and open `http://127.
 | **ZCode (Z.ai)** | `~/.zcode` | `~/.zcode/skills` |
 | **OpenClaw** | `~/.openclaw` | `~/.openclaw/skills` |
 | **Cline / Roo Code / Kiro / Trae / Amp / Goose / Augment / Continue / Factory Droid** | `~/.cline`, `~/.roo`, `~/.kiro`, `~/.trae`, `~/.config/amp`, `~/.config/goose`, `~/.augment`, `~/.continue`, `~/.factory` | `<detectPath>/skills` |
+
+---
+
+## Technical Details & Safety
+
+- **Atomic Non-Blocking Installs:** Repositories are cloned/extracted to `os.tmpdir()` once per sync, staged next to the target directory using `node:fs/promises`, normalized, and swapped atomically (with retry/copy fallback on Windows `EPERM`/`EBUSY` directory locks).
+- **Frontmatter Normalization:** Ensures every installed `SKILL.md` contains valid YAML frontmatter (`name` matching the skill folder and a non-empty `description`, preserving multiline YAML scalars).
+- **Clean Pack Uninstallation:** Tracks installed paths in `<skillsDir>/.ai-skill-hub.json` alongside `knownPackSkills` in `catalog.json` so multi-skill packs are removed cleanly without touching unrelated user skills.
+- **Local Server Security:** Enforces `127.0.0.1` / `localhost` / `[::1]` `Host` headers, same-origin `POST` checks, `Content-Type: application/json`, path-boundary validation (`resolveInside`), and HTML/URL escaping in the UI.
 
 ---
 
