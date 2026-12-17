@@ -264,7 +264,8 @@ body {
 
 .hud-table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
 }
 
 .hud-table th,
@@ -272,6 +273,26 @@ body {
   padding: 14px 18px;
   border-bottom: 1px solid var(--border);
   text-align: left;
+}
+
+.hud-table th:first-child,
+.hud-table td:first-child {
+  min-width: 340px;
+  width: 380px;
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+}
+
+.hud-table thead th:first-child {
+  z-index: 12;
+  background: var(--surface-2);
+}
+
+.hud-table tr.cat-row td:first-child {
+  background: var(--surface-2);
 }
 
 .hud-table tr:last-child td {
@@ -289,7 +310,43 @@ body {
 
 .agent-col-header {
   text-align: center !important;
-  min-width: 120px;
+  min-width: 118px;
+  width: 118px;
+}
+
+.agent-select-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.agent-select-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface-2);
+  cursor: pointer;
+}
+
+.agent-select-item:hover {
+  border-color: var(--accent);
+}
+
+.agent-select-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.agent-select-left input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+  cursor: pointer;
 }
 
 .col-toggle-btn {

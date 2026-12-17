@@ -92,3 +92,18 @@ test('POST /api/catalog/add validates repoUrl and branch with HTTP 400', async (
     assert.equal(badBranchAdd.status, 400);
   });
 });
+
+test('POST /api/prefs persists visibleAgentIds across GET /api/state', async () => {
+  await withTestServer(async ({ baseUrl }) => {
+    const saveRes = await fetch(`${baseUrl}/api/prefs`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ visibleAgentIds: ['cursor'] })
+    });
+    assert.equal(saveRes.status, 200);
+
+    const stateRes = await fetch(`${baseUrl}/api/state`);
+    const stateData = await stateRes.json();
+    assert.deepEqual(stateData.prefs.visibleAgentIds, ['cursor']);
+  });
+});

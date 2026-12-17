@@ -90,15 +90,41 @@ function writeCatalogAtomic(catalogPath, catalog) {
   fs.renameSync(tmpPath, catalogPath);
 }
 
+function getPrefsPath(homeDir) {
+  return path.join(homeDir, '.ai-skill-hub-prefs.json');
+}
+
+function readPrefs(homeDir) {
+  const prefsPath = getPrefsPath(homeDir);
+  if (!fs.existsSync(prefsPath)) return { visibleAgentIds: null };
+  try {
+    const data = JSON.parse(fs.readFileSync(prefsPath, 'utf8'));
+    return {
+      visibleAgentIds: Array.isArray(data.visibleAgentIds) ? data.visibleAgentIds : null
+    };
+  } catch {
+    return { visibleAgentIds: null };
+  }
+}
+
+function writePrefs(homeDir, prefs) {
+  const prefsPath = getPrefsPath(homeDir);
+  const tmpPath = `${prefsPath}.tmp-${Date.now()}`;
+  fs.writeFileSync(tmpPath, JSON.stringify(prefs, null, 2), 'utf8');
+  fs.renameSync(tmpPath, prefsPath);
+}
+
 function buildStatePayload(catalogPath = path.join(ROOT_DIR, 'catalog.json'), homeDir = os.homedir()) {
   const catalog = loadCatalog(catalogPath);
   const agents = detectAgents(homeDir);
   const matrix = inspectMatrix(catalog, agents);
+  const prefs = readPrefs(homeDir);
   return {
     agents: agents.map(({ id, name, fullName, displayPath }) => ({ id, name, fullName, displayPath })),
     categories: catalog.categories,
     skills: catalog.skills,
-    matrix
+    matrix,
+    prefs
   };
 }
 
@@ -125,6 +151,17 @@ export function createAppServer({ catalogPath = path.join(ROOT_DIR, 'catalog.jso
       if (req.method === 'GET' && urlPath === '/api/state') {
         const state = buildStatePayload(catalogPath, homeDir);
         return sendJson(res, 200, state);
+      }
+
+      // API: POST /api/prefs
+      if (req.method === 'POST' && urlPath === '/api/prefs') {
+        const body = await readJsonBody(req);
+        if (!Array.isArray(body.visibleAgentIds) || !body.visibleAgentIds.every((id) => typeof id === 'string')) {
+          return sendJson(res, 400, { error: 'visibleAgentIds must be an array of strings' });
+        }
+        const prefs = { visibleAgentIds: body.visibleAgentIds };
+        writePrefs(homeDir, prefs);
+        return sendJson(res, 200, { ok: true, prefs });
       }
 
       // API: POST /api/sync

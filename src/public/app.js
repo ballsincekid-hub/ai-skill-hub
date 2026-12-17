@@ -21,6 +21,7 @@ function safeGitHubUrl(url) {
 
 const state = {
   agents: [],
+  visibleAgentIds: null, // null = show all detected agents
   categories: [],
   skills: [],
   matrix: {},
@@ -56,8 +57,15 @@ function applyServerState(data) {
   state.categories = data.categories || [];
   state.skills = data.skills || [];
   state.matrix = data.matrix || {};
+  state.visibleAgentIds = Array.isArray(data.prefs?.visibleAgentIds) ? data.prefs.visibleAgentIds : null;
   resetDraft();
   renderAll();
+}
+
+function getVisibleAgents() {
+  if (!Array.isArray(state.visibleAgentIds)) return state.agents;
+  const set = new Set(state.visibleAgentIds);
+  return state.agents.filter((a) => set.has(a.id));
 }
 
 function resetDraft() {
@@ -73,8 +81,9 @@ function resetDraft() {
 
 function getPendingChanges() {
   const changes = [];
+  const visibleAgents = getVisibleAgents();
   for (const skill of state.skills) {
-    for (const agent of state.agents) {
+    for (const agent of visibleAgents) {
       const cell = state.matrix[skill.id]?.[agent.id];
       if (!cell || cell.externalMarketplace) continue;
       const initial = Boolean(cell.installed);
@@ -131,7 +140,7 @@ function openExternalPluginModal(skillId, agentId, cell) {
 }
 
 function toggleRowAll(skillId) {
-  const editableAgents = state.agents.filter((a) => !state.matrix[skillId]?.[a.id]?.externalMarketplace);
+  const editableAgents = getVisibleAgents().filter((a) => !state.matrix[skillId]?.[a.id]?.externalMarketplace);
   const allOn = editableAgents.every((a) => state.draft[skillId][a.id]);
   for (const agent of editableAgents) {
     state.draft[skillId][agent.id] = !allOn;
@@ -152,16 +161,17 @@ function toggleColumnAll(agentId) {
 
 function toggleCategoryAll(categoryId) {
   const catSkills = state.skills.filter((s) => s.category === categoryId);
+  const visibleAgents = getVisibleAgents();
   let allOn = true;
   for (const s of catSkills) {
-    for (const a of state.agents) {
+    for (const a of visibleAgents) {
       if (!state.matrix[s.id]?.[a.id]?.externalMarketplace && !state.draft[s.id][a.id]) {
         allOn = false;
       }
     }
   }
   for (const s of catSkills) {
-    for (const a of state.agents) {
+    for (const a of visibleAgents) {
       if (!state.matrix[s.id]?.[a.id]?.externalMarketplace) {
         state.draft[s.id][a.id] = !allOn;
       }
@@ -192,15 +202,21 @@ function renderAll() {
 }
 
 function renderAgentHud() {
+  const visibleAgents = getVisibleAgents();
   const badge = document.getElementById('agentCountBadge');
-  badge.textContent = `${state.agents.length} Agents Detected`;
+  badge.textContent = `${visibleAgents.length}/${state.agents.length} Agents`;
+
+  const filterBtn = document.getElementById('agentFilterBtn');
+  if (filterBtn) {
+    filterBtn.textContent = `⚙ เลือก AI ที่แสดง (${visibleAgents.length}/${state.agents.length})`;
+  }
 
   const hud = document.getElementById('agentHud');
-  if (state.agents.length === 0) {
-    hud.innerHTML = `<div class="hud-stat"><div><div class="hud-stat-name">ไม่พบ AI Agent</div><div class="hud-stat-path">ไม่พบโฟลเดอร์ Global ของ AI ที่รองรับในเครื่องนี้</div></div></div>`;
+  if (visibleAgents.length === 0) {
+    hud.innerHTML = `<div class="hud-stat"><div class="hud-stat-info"><div class="hud-stat-name">ไม่ได้เลือก AI Agent</div><div class="hud-stat-path">กดปุ่ม "⚙ เลือก AI ที่แสดง" ด้านบนเพื่อเลือกค่ายที่ต้องการ</div></div></div>`;
     return;
   }
-  hud.innerHTML = state.agents
+  hud.innerHTML = visibleAgents
     .map(
       (a) => `
       <div class="hud-stat">
@@ -237,16 +253,17 @@ function renderCategoryPills() {
 function renderMatrix() {
   const head = document.getElementById('matrixHead');
   const body = document.getElementById('matrixBody');
+  const visibleAgents = getVisibleAgents();
 
   head.innerHTML = `
     <tr>
       <th>Skill Identifier & Description</th>
-      ${state.agents
+      ${visibleAgents
         .map(
           (a) => `
         <th class="agent-col-header">
-          <button class="col-toggle-btn" data-agent-col="${a.id}" title="คลิกเพื่อเลือก/ยกเลิกทั้งคอลัมน์">
-            <span>${a.name}</span>
+          <button class="col-toggle-btn" data-agent-col="${escapeHtml(a.id)}" title="คลิกเพื่อเลือก/ยกเลิกทั้งคอลัมน์">
+            <span>${escapeHtml(a.name)}</span>
             <span class="col-sub">เลือกทั้งหมด</span>
           </button>
         </th>`
@@ -259,9 +276,14 @@ function renderMatrix() {
     btn.addEventListener('click', () => toggleColumnAll(btn.dataset.agentCol));
   });
 
+  if (visibleAgents.length === 0) {
+    body.innerHTML = `<tr><td colspan="1" style="padding:28px; text-align:center; color:var(--muted);">ยังไม่ได้เลือก AI ที่ต้องการแสดง กดปุ่ม "⚙ เลือก AI ที่แสดง" ด้านบนได้เลย</td></tr>`;
+    return;
+  }
+
   const filtered = getFilteredSkills();
   if (filtered.length === 0) {
-    body.innerHTML = `<tr><td colspan="${state.agents.length + 1}" style="padding:28px; text-align:center; color:var(--muted);">ไม่พบสกิลที่ตรงกับการค้นหา</td></tr>`;
+    body.innerHTML = `<tr><td colspan="${visibleAgents.length + 1}" style="padding:28px; text-align:center; color:var(--muted);">ไม่พบสกิลที่ตรงกับการค้นหา</td></tr>`;
     return;
   }
 
@@ -273,7 +295,7 @@ function renderMatrix() {
     const isCollapsed = state.collapsedCategories.has(cat.id);
     rows.push(`
       <tr class="cat-row">
-        <td colspan="${state.agents.length + 1}">
+        <td colspan="${visibleAgents.length + 1}">
           <div class="cat-header-wrap">
             <button class="cat-title-btn" data-collapse-cat="${cat.id}">
               <span>${isCollapsed ? '▸' : '▾'}</span>
@@ -298,7 +320,7 @@ function renderMatrix() {
 
       const updInfo = state.updates[skill.id];
       const agentsNeedingUpdate = updInfo
-        ? state.agents.filter((a) => updInfo.hasUpdateMap?.[a.id]).map((a) => a.id)
+        ? visibleAgents.filter((a) => updInfo.hasUpdateMap?.[a.id]).map((a) => a.id)
         : [];
 
       rows.push(`
@@ -311,15 +333,15 @@ function renderMatrix() {
             </div>
             <div class="skill-desc">${escapeHtml(skill.description || '')}</div>
             <div class="skill-row-actions">
-              <button class="btn btn-sm" data-row-all="${skill.id}">เลือกทุก AI</button>
+              <button class="btn btn-sm" data-row-all="${escapeHtml(skill.id)}">เลือกทุก AI</button>
               ${
                 agentsNeedingUpdate.length > 0
-                  ? `<button class="update-badge" data-update-skill="${skill.id}">⚡ อัปเดตล่าสุด (${agentsNeedingUpdate.length})</button>`
+                  ? `<button class="update-badge" data-update-skill="${escapeHtml(skill.id)}">⚡ อัปเดตล่าสุด (${agentsNeedingUpdate.length})</button>`
                   : ''
               }
             </div>
           </td>
-          ${state.agents
+          ${visibleAgents
             .map((a) => {
               const cell = state.matrix[skill.id]?.[a.id];
               if (cell?.externalMarketplace) {
@@ -493,6 +515,67 @@ document.getElementById('discardBtn').addEventListener('click', () => {
 });
 
 document.getElementById('refreshBtn').addEventListener('click', loadState);
+
+document.getElementById('agentFilterBtn').addEventListener('click', () => {
+  const modal = document.getElementById('confirmModal');
+  const title = document.getElementById('modalTitle');
+  const body = document.getElementById('modalBody');
+  const footer = document.getElementById('modalFooter');
+
+  const currentVisible = new Set(getVisibleAgents().map((a) => a.id));
+  title.textContent = 'เลือก AI ที่ต้องการแสดงในตาราง';
+  body.innerHTML = `
+    <p style="color:var(--muted); margin-bottom:10px;">ระบบจะจำค่าที่เลือกไว้ให้ทุกครั้งที่เปิดใช้งาน</p>
+    <div style="display:flex; gap:8px; margin-bottom:8px;">
+      <button class="btn btn-sm" id="afSelectAll">เลือกทั้งหมด</button>
+      <button class="btn btn-sm" id="afClearAll">ล้างทั้งหมด</button>
+    </div>
+    <div class="agent-select-list">
+      ${state.agents
+        .map(
+          (a) => `
+        <label class="agent-select-item">
+          <div class="agent-select-left">
+            <input type="checkbox" value="${escapeHtml(a.id)}" ${currentVisible.has(a.id) ? 'checked' : ''} />
+            <span style="font-weight:600;">${escapeHtml(a.fullName)}</span>
+          </div>
+          <span class="mono" style="font-size:12px; color:var(--muted);">${escapeHtml(a.displayPath)}</span>
+        </label>`
+        )
+        .join('')}
+    </div>
+  `;
+  footer.innerHTML = `
+    <button class="btn" id="afCancelBtn">ยกเลิก</button>
+    <button class="btn btn-accent" id="afSaveBtn">บันทึกการแสดงผล</button>
+  `;
+  modal.classList.add('open');
+
+  document.getElementById('afSelectAll').addEventListener('click', () => {
+    body.querySelectorAll('input[type="checkbox"]').forEach((cb) => (cb.checked = true));
+  });
+  document.getElementById('afClearAll').addEventListener('click', () => {
+    body.querySelectorAll('input[type="checkbox"]').forEach((cb) => (cb.checked = false));
+  });
+  document.getElementById('afCancelBtn').addEventListener('click', () => modal.classList.remove('open'));
+  document.getElementById('afSaveBtn').addEventListener('click', async () => {
+    const selected = Array.from(body.querySelectorAll('input[type="checkbox"]:checked')).map((cb) => cb.value);
+    try {
+      const res = await fetch('/api/prefs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ visibleAgentIds: selected })
+      });
+      if (!res.ok) throw new Error('บันทึกไม่สำเร็จ');
+      state.visibleAgentIds = selected;
+      resetDraft();
+      renderAll();
+      modal.classList.remove('open');
+    } catch (err) {
+      alert(err.message);
+    }
+  });
+});
 
 document.getElementById('checkUpdatesBtn').addEventListener('click', async () => {
   const btn = document.getElementById('checkUpdatesBtn');
