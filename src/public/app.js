@@ -27,6 +27,7 @@ const state = {
   matrix: {},
   draft: {}, // { [skillId]: { [agentId]: boolean } }
   updates: {}, // { [skillId]: { remoteSha, hasUpdateMap } }
+  catalogStars: {}, // { [skillId]: number }
   search: '',
   activeCategory: 'all',
   collapsedCategories: new Set(),
@@ -50,6 +51,21 @@ async function loadState() {
   const res = await fetch('/api/state');
   const data = await res.json();
   applyServerState(data);
+  loadCatalogStars();
+}
+
+async function loadCatalogStars() {
+  try {
+    const res = await fetch('/api/catalog/stars');
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data.stars) {
+      state.catalogStars = data.stars;
+      renderMatrix();
+    }
+  } catch {
+    // Non-critical decoration
+  }
 }
 
 function applyServerState(data) {
@@ -323,12 +339,18 @@ function renderMatrix() {
         ? visibleAgents.filter((a) => updInfo.hasUpdateMap?.[a.id]).map((a) => a.id)
         : [];
 
+      const starCount = state.catalogStars[skill.id];
+      const starBadge = typeof starCount === 'number'
+        ? `<span class="trending-stars mono" title="GitHub Stars">★ ${starCount.toLocaleString()}</span>`
+        : '';
+
       rows.push(`
         <tr>
           <td>
             <div class="skill-header-line">
               <span class="skill-name">${escapeHtml(skill.name)}</span>
               <span class="skill-tag mono">${escapeHtml(tagLabel)}</span>
+              ${starBadge}
               <a class="repo-link mono" href="${escapeHtml(safeGitHubUrl(skill.repoUrl))}" target="_blank" rel="noreferrer">GitHub ↗</a>
             </div>
             <div class="skill-desc">${escapeHtml(skill.description || '')}</div>

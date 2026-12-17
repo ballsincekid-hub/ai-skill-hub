@@ -25,6 +25,9 @@ const MIME_TYPES = {
   '.svg': 'image/svg+xml'
 };
 
+const CATALOG_STARS_TTL_MS = 15 * 60 * 1000;
+let catalogStarsCache = { fetchedAt: 0, stars: {} };
+
 function sendJson(res, status, data) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
   res.end(JSON.stringify(data));
@@ -151,6 +154,35 @@ export function createAppServer({ catalogPath = path.join(ROOT_DIR, 'catalog.jso
       if (req.method === 'GET' && urlPath === '/api/state') {
         const state = buildStatePayload(catalogPath, homeDir);
         return sendJson(res, 200, state);
+      }
+
+      // API: GET /api/catalog/stars (cached 15m, non-blocking)
+      if (req.method === 'GET' && urlPath === '/api/catalog/stars') {
+        if (Date.now() - catalogStarsCache.fetchedAt < CATALOG_STARS_TTL_MS) {
+          return sendJson(res, 200, { stars: catalogStarsCache.stars, cached: true });
+        }
+
+        const catalog = loadCatalog(catalogPath);
+        const stars = {};
+        await Promise.all(
+          catalog.skills.map(async (skill) => {
+            try {
+              const { owner, repo } = parseGitHubRepo(skill.repoUrl);
+              const resGh = await fetch(`https://api.github.com/repos/${owner}/${repo}`, {
+                headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'ai-skill-hub' }
+              });
+              if (resGh.ok) {
+                const info = await resGh.json();
+                stars[skill.id] = info.stargazers_count ?? null;
+              }
+            } catch {
+              // Ignore individual lookup failures
+            }
+          })
+        );
+
+        catalogStarsCache = { fetchedAt: Date.now(), stars };
+        return sendJson(res, 200, { stars, cached: false });
       }
 
       // API: POST /api/prefs
