@@ -178,7 +178,7 @@ export function createAppServer({ catalogPath = path.join(ROOT_DIR, 'catalog.jso
         return sendJson(res, 200, state);
       }
 
-      // API: GET /api/catalog/stars (cached 1h on disk, non-blocking)
+      // API: GET /api/catalog/stars (batch query via Search API, cached 1h on disk)
       if (req.method === 'GET' && urlPath === '/api/catalog/stars') {
         const cache = readStarsCache();
         const catalog = loadCatalog(catalogPath);
@@ -192,25 +192,40 @@ export function createAppServer({ catalogPath = path.join(ROOT_DIR, 'catalog.jso
         const freshStars = { ...cache.stars };
         let fetchedAny = false;
 
-        await Promise.all(
-          toFetch.map(async (skill) => {
-            try {
-              const { owner, repo } = parseGitHubRepo(skill.repoUrl);
-              const resGh = await fetch(`https://api.github.com/repos/${owner}/${repo}`, {
-                headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'ai-skill-hub' }
-              });
-              if (resGh.ok) {
-                const info = await resGh.json();
-                if (typeof info.stargazers_count === 'number') {
-                  freshStars[skill.id] = info.stargazers_count;
+        // Batch up to 20 repos per GitHub Search API request (1 call instead of 17+)
+        const repoMap = new Map();
+        for (const skill of toFetch) {
+          try {
+            const { owner, repo } = parseGitHubRepo(skill.repoUrl);
+            repoMap.set(`${owner}/${repo}`.toLowerCase(), skill.id);
+          } catch {
+            // skip invalid URLs
+          }
+        }
+
+        const slugs = Array.from(repoMap.keys());
+        for (let i = 0; i < slugs.length; i += 20) {
+          const chunk = slugs.slice(i, i + 20);
+          const q = chunk.map((slug) => `repo:${slug}`).join(' ');
+          try {
+            const resGh = await fetch(
+              `https://api.github.com/search/repositories?q=${encodeURIComponent(q)}&per_page=30`,
+              { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'ai-skill-hub' } }
+            );
+            if (resGh.ok) {
+              const json = await resGh.json();
+              for (const item of json.items || []) {
+                const skillId = repoMap.get((item.full_name || '').toLowerCase());
+                if (skillId && typeof item.stargazers_count === 'number') {
+                  freshStars[skillId] = item.stargazers_count;
                   fetchedAny = true;
                 }
               }
-            } catch {
-              // Ignore individual lookup failures
             }
-          })
-        );
+          } catch {
+            // Ignore network errors
+          }
+        }
 
         const nextCache = {
           fetchedAt: fetchedAny ? Date.now() : cache.fetchedAt,
