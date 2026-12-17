@@ -8,8 +8,18 @@
     },
     {
       "id": "ui-ux",
-      "name": "ออกแบบ UI/UX & Frontend Design",
-      "subtitle": "UI/UX & Frontend Design"
+      "name": "ออกแบบ UI/UX, Frontend & Diagrams",
+      "subtitle": "UI/UX, Frontend & Visuals"
+    },
+    {
+      "id": "architecture-research",
+      "name": "วิเคราะห์ Codebase, สถาปัตยกรรม & Research",
+      "subtitle": "Codebase, Architecture & Research"
+    },
+    {
+      "id": "testing-tools",
+      "name": "ทดสอบระบบ & เชื่อมต่อเครื่องมือ",
+      "subtitle": "Testing & Integrations"
     }
   ],
   "skills": [
@@ -100,6 +110,99 @@
       ]
     },
     {
+      "id": "ponytail",
+      "name": "ponytail",
+      "category": "workflow",
+      "description": "สกิลบังคับให้ AI คิดแบบ Senior Dev เขียนโค้ดน้อยที่สุด เรียบง่ายที่สุด และลดความซับซ้อนเกินจำเป็น",
+      "repoUrl": "https://github.com/DietrichGebert/ponytail",
+      "branch": "main",
+      "strategy": "pack",
+      "packSkillsDir": "skills",
+      "detectMarkerSkills": [
+        "ponytail-audit",
+        "ponytail-debt"
+      ],
+      "knownPackSkills": [
+        "ponytail-audit",
+        "ponytail-debt",
+        "ponytail-gain",
+        "ponytail-help",
+        "ponytail-review",
+        "ponytail-task-to-pr",
+        "ponytail"
+      ]
+    },
+    {
+      "id": "gstack",
+      "name": "gstack",
+      "category": "workflow",
+      "description": "ชุดสกิลสาย Production จาก Garry Tan: ช่วย Code Review, QA, ป้องกันคำสั่งอันตราย และเตรียม PR",
+      "repoUrl": "https://github.com/garrytan/gstack",
+      "branch": "main",
+      "strategy": "single",
+      "subpath": "."
+    },
+    {
+      "id": "anthropics-skills",
+      "name": "anthropics-skills",
+      "category": "workflow",
+      "description": "คลัง Agent Skills อย่างเป็นทางการจาก Anthropic รวมสกิลมาตรฐานงาน Dev, เอกสาร (docx/xlsx/pdf/pptx) และ Testing",
+      "repoUrl": "https://github.com/anthropics/skills",
+      "branch": "main",
+      "strategy": "pack",
+      "packSkillsDir": "skills",
+      "detectMarkerSkills": [
+        "academy-guide",
+        "algorithmic-art"
+      ],
+      "knownPackSkills": [
+        "academy-guide",
+        "algorithmic-art",
+        "brand-guidelines",
+        "canvas-design",
+        "claude-api",
+        "discernment-nudge",
+        "doc-coauthoring",
+        "docx",
+        "frontend-design",
+        "internal-comms",
+        "mcp-builder",
+        "pdf",
+        "pptx",
+        "skill-creator",
+        "slack-gif-creator",
+        "theme-factory",
+        "web-artifacts-builder",
+        "webapp-testing",
+        "xlsx"
+      ]
+    },
+    {
+      "id": "vercel-agent-skills",
+      "name": "vercel-agent-skills",
+      "category": "workflow",
+      "description": "ชุดสกิลอย่างเป็นทางการจาก Vercel (React/Next.js Best Practices, Web Design Guidelines, Optimize & Deploy)",
+      "repoUrl": "https://github.com/vercel-labs/agent-skills",
+      "branch": "main",
+      "strategy": "pack",
+      "packSkillsDir": "skills",
+      "detectMarkerSkills": [
+        "composition-patterns",
+        "deploy-to-vercel"
+      ],
+      "knownPackSkills": [
+        "composition-patterns",
+        "deploy-to-vercel",
+        "react-best-practices",
+        "react-native-skills",
+        "react-view-transitions",
+        "vercel-cli-with-tokens",
+        "vercel-optimize",
+        "web-design-guidelines",
+        "writing-guidelines"
+      ]
+    },
+    {
       "id": "impeccable",
       "name": "impeccable",
       "category": "ui-ux",
@@ -139,10 +242,70 @@
       ]
     },
     {
+      "id": "taste-skill",
+      "name": "taste-skill",
+      "category": "ui-ux",
+      "description": "สกิลสาย Frontend/Design ที่สอนให้ AI มีรสนิยมการออกแบบ (Art direction) และตรวจหน้าเว็บจริงผ่าน Browser",
+      "repoUrl": "https://github.com/Leonxlnx/taste-skill",
+      "branch": "main",
+      "strategy": "single",
+      "subpath": "skills/taste-skill"
+    },
+    {
+      "id": "open-pencil",
+      "name": "open-pencil",
+      "category": "ui-ux",
+      "description": "สกิลใช้งาน Open Pencil (AI-native design editor / Open-source Figma alternative) สำหรับออกแบบ UI",
+      "repoUrl": "https://github.com/open-pencil/open-pencil",
+      "branch": "master",
+      "strategy": "single",
+      "subpath": "skills/open-pencil"
+    },
+    {
+      "id": "diagram-design",
+      "name": "diagram-design",
+      "category": "ui-ux",
+      "description": "สกิลออกแบบ Diagram เชิงระบบและสถาปัตยกรรมแบบ Editorial รองรับทั้ง Claude, Codex, Copilot และ Cursor",
+      "repoUrl": "https://github.com/cathrynlavery/diagram-design",
+      "branch": "main",
+      "strategy": "single",
+      "subpath": "skills/diagram-design"
+    },
+    {
+      "id": "archify",
+      "name": "archify",
+      "category": "architecture-research",
+      "description": "ชุดสกิลแปลงไอเดีย แผนงาน หรือ Codebase ให้เป็น Interactive Diagram, สรุปหน้าเดียว และตรวจสถาปัตยกรรม",
+      "repoUrl": "https://github.com/tt-a1i/archify",
+      "branch": "main",
+      "strategy": "pack",
+      "packSkillsDir": ".agents/skills",
+      "detectMarkerSkills": [
+        "archify-review",
+        "archify-tuning"
+      ],
+      "knownPackSkills": [
+        "archify-review",
+        "archify-tuning",
+        "simplify-codebase",
+        "test-value"
+      ]
+    },
+    {
+      "id": "understand-anything",
+      "name": "understand-anything",
+      "category": "architecture-research",
+      "description": "แปลง Codebase ให้เป็น Interactive Knowledge Graph เพื่อให้ AI และคนอ่านเข้าใจโครงสร้างโปรเจคได้เร็วขึ้น",
+      "repoUrl": "https://github.com/KnowifyLab/Understand-Anything",
+      "branch": "main",
+      "strategy": "single",
+      "subpath": "understand-anything-plugin/skills/understand-chat"
+    },
+    {
       "id": "rea",
       "name": "rea",
-      "category": "workflow",
-      "description": "Reverse engineer anything, Reimagine everything. RE anything from app behavior down to native binaries.   Discord:                  https://discord.gg/reatools",
+      "category": "architecture-research",
+      "description": "ชุดสกิล Reverse Engineer วิเคราะห์พฤติกรรมแอปและสถาปัตยกรรมระบบเชิงลึก (Reverse engineer anything)",
       "repoUrl": "https://github.com/morluto/rea",
       "branch": "main",
       "strategy": "pack",
@@ -162,29 +325,19 @@
       ]
     },
     {
-      "id": "open-pencil",
-      "name": "open-pencil",
-      "category": "ui-ux",
-      "description": "สกิลใช้งาน Open Pencil (AI-native design editor / Open-source Figma alternative) สำหรับออกแบบ UI",
-      "repoUrl": "https://github.com/open-pencil/open-pencil",
-      "branch": "master",
-      "strategy": "single",
-      "subpath": "skills/open-pencil"
-    },
-    {
-      "id": "aipass-bridge-coordinator",
-      "name": "aipass-bridge-coordinator",
-      "category": "workflow",
-      "description": "สกิลเชื่อมโน้ตใน Obsidian เข้ากับระบบ AiPASS เพื่อประสานงานและจัดการข้อมูลข้ามแพลตฟอร์ม",
-      "repoUrl": "https://github.com/Naovaf1/aipass-bridge-coordinator",
+      "id": "last30days-skill",
+      "name": "last30days-skill",
+      "category": "architecture-research",
+      "description": "สกิลช่วยค้นคว้าและสรุปข้อมูล/เทรนด์ล่าสุดในรอบ 30 วัน (Reddit, X, Web) สำหรับงาน Research",
+      "repoUrl": "https://github.com/mvanhorn/last30days-skill",
       "branch": "main",
       "strategy": "single",
-      "subpath": "skills/aipass-bridge-coordinator"
+      "subpath": "skills/last30days"
     },
     {
       "id": "mobile-agent-testers",
       "name": "mobile-agent-testers",
-      "category": "workflow",
+      "category": "testing-tools",
       "description": "สกิลตั้งค่า AI Agent สำหรับทดสอบแอปมือถืออัตโนมัติ (จำลองการใช้งานจริงบนหลายอุปกรณ์)",
       "repoUrl": "https://github.com/pierridotite/mobile-agent-testers",
       "branch": "main",
@@ -192,24 +345,14 @@
       "subpath": "plugins/mobile-agent-testers/skills/setup"
     },
     {
-      "id": "archify",
-      "name": "archify",
-      "category": "workflow",
-      "description": "ชุดสกิลแปลงไอเดีย แผนงาน หรือ Codebase ให้เป็น Interactive Diagram, สรุปหน้าเดียว และตรวจสถาปัตยกรรม",
-      "repoUrl": "https://github.com/tt-a1i/archify",
+      "id": "aipass-bridge-coordinator",
+      "name": "aipass-bridge-coordinator",
+      "category": "testing-tools",
+      "description": "สกิลเชื่อมโน้ต Obsidian เข้ากับระบบ AiPASS เพื่อประสานงานและจัดการข้อมูลข้ามแพลตฟอร์ม",
+      "repoUrl": "https://github.com/Naovaf1/aipass-bridge-coordinator",
       "branch": "main",
-      "strategy": "pack",
-      "packSkillsDir": ".agents/skills",
-      "detectMarkerSkills": [
-        "archify-review",
-        "archify-tuning"
-      ],
-      "knownPackSkills": [
-        "archify-review",
-        "archify-tuning",
-        "simplify-codebase",
-        "test-value"
-      ]
+      "strategy": "single",
+      "subpath": "skills/aipass-bridge-coordinator"
     }
   ]
 }
