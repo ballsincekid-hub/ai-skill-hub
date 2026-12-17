@@ -4,6 +4,16 @@
 
 **ระบบจัดการและซิงก์สกิลสำหรับ AI Coding Agents จากศูนย์กลาง (Stateful AI Skill Manager)**
 
+[![Node.js](https://img.shields.io/badge/Node.js-18%2B-10B981?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Dependencies](https://img.shields.io/badge/Dependencies-Zero-0EA5E9?style=flat-square)](#ภาพรวมระบบ)
+[![License](https://img.shields.io/badge/License-MIT-64748B?style=flat-square)](package.json)
+
+<br>
+
+[![ดาวน์โหลด ai-skill-hub-win.zip](https://img.shields.io/badge/DOWNLOAD_RUNTIME_ZIP-ai--skill--hub--win.zip-0EA5E9?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/ballsincekid-hub/ai-skill-hub/releases/latest/download/ai-skill-hub-win.zip)
+
+<br>
+
 [English](README.md) · **ภาษาไทย**
 
 </div>
@@ -46,9 +56,10 @@ npx --yes github:ballsincekid-hub/ai-skill-hub
 
 ### 2. รันจากไฟล์ Runtime ZIP (Windows)
 
-1. ดาวน์โหลด [`ai-skill-hub-win.zip`](https://github.com/ballsincekid-hub/ai-skill-hub/releases/latest/download/ai-skill-hub-win.zip) *(มีเฉพาะไฟล์สำหรับรันระบบ ไม่รวม `docs/`, `tests/` และ `.agents/`)*
-2. แตกไฟล์ออกจาก Archive
-3. ดับเบิลคลิกไฟล์ `run.bat`
+> **[ดาวน์โหลด `ai-skill-hub-win.zip` (เวอร์ชันล่าสุด)](https://github.com/ballsincekid-hub/ai-skill-hub/releases/latest/download/ai-skill-hub-win.zip)** — *มีเฉพาะไฟล์สำหรับรันระบบ ไม่รวม `docs/`, `tests/` และ `.agents/`*
+
+1. แตกไฟล์ออกจาก Archive
+2. ดับเบิลคลิกไฟล์ `run.bat`
 
 ### 3. รันจากซอร์สโค้ด
 

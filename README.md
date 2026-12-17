@@ -7,7 +7,12 @@
 [![Node.js](https://img.shields.io/badge/Node.js-18%2B-10B981?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org/)
 [![Dependencies](https://img.shields.io/badge/Dependencies-Zero-0EA5E9?style=flat-square)](#overview)
 [![License](https://img.shields.io/badge/License-MIT-64748B?style=flat-square)](package.json)
-[![Release ZIP](https://img.shields.io/badge/Download-Runtime%20ZIP-38BDF8?style=flat-square)](https://github.com/ballsincekid-hub/ai-skill-hub/releases/latest/download/ai-skill-hub-win.zip)
+
+<br>
+
+[![Download ai-skill-hub-win.zip](https://img.shields.io/badge/DOWNLOAD_RUNTIME_ZIP-ai--skill--hub--win.zip-0EA5E9?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/ballsincekid-hub/ai-skill-hub/releases/latest/download/ai-skill-hub-win.zip)
+
+<br>
 
 **English** · [ภาษาไทย](README.th.md)
 
@@ -51,9 +56,10 @@ Starts the local HTTP server and opens the dashboard in the default browser.
 
 ### 2. Run from Runtime ZIP (Windows)
 
-1. Download [`ai-skill-hub-win.zip`](https://github.com/ballsincekid-hub/ai-skill-hub/releases/latest/download/ai-skill-hub-win.zip) *(contains runtime files only; excludes `docs/`, `tests/`, and `.agents/`)*.
-2. Extract the archive.
-3. Run `run.bat`.
+> **[Download `ai-skill-hub-win.zip` (Latest Release)](https://github.com/ballsincekid-hub/ai-skill-hub/releases/latest/download/ai-skill-hub-win.zip)** — *Runtime files only; excludes `docs/`, `tests/`, and `.agents/`.*
+
+1. Extract the archive.
+2. Run `run.bat`.
 
 ### 3. Run from Source
 
