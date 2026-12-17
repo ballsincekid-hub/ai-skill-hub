@@ -167,6 +167,24 @@ body {
   min-width: 0;
 }
 
+.hud-agent-logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.hud-agent-logo svg {
+  width: 19px;
+  height: 19px;
+}
+
 .hud-stat-info {
   min-width: 0;
   flex: 1;
@@ -643,6 +661,15 @@ body {
   border-bottom: 2px solid transparent;
   color: var(--muted);
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tab-icon {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
 }
 
 .main-tab:hover { color: var(--text); }

@@ -19,6 +19,21 @@ function safeGitHubUrl(url) {
   return '#';
 }
 
+function getAgentLogoSvg(agentId) {
+  const logos = {
+    antigravity: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z"/></svg>`,
+    claude: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/></svg>`,
+    codex: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 20 7 20 17 12 22 4 17 4 7 12 2"/><circle cx="12" cy="12" r="3"/></svg>`,
+    cursor: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 4l7.5 16 2.7-6.3L20.5 11 4 4z"/></svg>`,
+    copilot: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="10" rx="4"/><circle cx="9" cy="13" r="1.5" fill="currentColor"/><circle cx="15" cy="13" r="1.5" fill="currentColor"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/></svg>`,
+    windsurf: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 16c3-6 6-6 9 0s6 6 9 0M3 10c3-5 6-5 9 0s6 5 9 0"/></svg>`,
+    opencode: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>`,
+    zcode: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6h12L6 18h12"/></svg>`,
+    openclaw: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 4l2 14M12 3v16M18 4l-2 14"/></svg>`
+  };
+  return logos[agentId] || `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/></svg>`;
+}
+
 const state = {
   agents: [],
   visibleAgentIds: null, // null = show all detected agents
@@ -236,6 +251,7 @@ function renderAgentHud() {
     .map(
       (a) => `
       <div class="hud-stat">
+        <div class="hud-agent-logo" aria-hidden="true">${getAgentLogoSvg(a.id)}</div>
         <div class="hud-stat-info">
           <div class="hud-stat-name mono" title="${escapeHtml(a.fullName)}">${escapeHtml(a.fullName)}</div>
           <div class="hud-stat-path mono" title="${escapeHtml(a.displayPath)}">${escapeHtml(a.displayPath)}</div>
