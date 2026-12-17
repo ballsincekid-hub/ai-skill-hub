@@ -1,0 +1,43 @@
+name: Build & Publish Runtime ZIP
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run tests
+        run: npm test
+
+      - name: Package runtime-only ZIP
+        run: |
+          mkdir -p dist/ai-skill-hub
+          cp -r src catalog.json package.json run.bat README.md README.th.md dist/ai-skill-hub/
+          cd dist
+          zip -r ../ai-skill-hub-win.zip ai-skill-hub
+
+      - name: Create or update latest Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest ai-skill-hub-win.zip --clobber
+          else
+            gh release create latest ai-skill-hub-win.zip \
+              --title "Latest Runtime Build" \
+              --notes "Runtime-only package (src, catalog.json, package.json, run.bat, READMEs) — excludes docs/, tests/, and .agents/."
+          fi

@@ -62,8 +62,8 @@ npx --yes github:ballsincekid-hub/ai-skill-hub
 ```
 Starts the local server and opens your browser automatically.
 
-### Option 2: Download ZIP (No Git, Windows One-Click)
-1. [**Download ZIP (main)**](https://github.com/ballsincekid-hub/ai-skill-hub/archive/refs/heads/main.zip)
+### Option 2: Download Runtime ZIP (No Git, Windows One-Click)
+1. [**Download `ai-skill-hub-win.zip` (Latest Runtime)**](https://github.com/ballsincekid-hub/ai-skill-hub/releases/latest/download/ai-skill-hub-win.zip) *(contains only runtime files — excludes `docs/`, `tests/`, and `.agents/`)*
 2. Extract the ZIP folder.
 3. Double-click **`run.bat`** — it starts the local server and opens your browser automatically.
 

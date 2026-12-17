@@ -62,8 +62,8 @@ npx --yes github:ballsincekid-hub/ai-skill-hub
 ```
 ระบบจะสตาร์ท Local Server และเปิดเบราว์เซอร์ให้อัตโนมัติ
 
-### วิธีที่ 2: ดาวน์โหลดไฟล์ ZIP (ไม่ต้องใช้ Git / ไม่ต้องเปิด Terminal)
-1. [**กดดาวน์โหลด ZIP (main)**](https://github.com/ballsincekid-hub/ai-skill-hub/archive/refs/heads/main.zip)
+### วิธีที่ 2: ดาวน์โหลดไฟล์ ZIP เฉพาะตัวรัน (ไม่ต้องใช้ Git / ไม่ต้องเปิด Terminal)
+1. [**กดดาวน์โหลด `ai-skill-hub-win.zip` (เฉพาะไฟล์สำหรับใช้งาน)**](https://github.com/ballsincekid-hub/ai-skill-hub/releases/latest/download/ai-skill-hub-win.zip) *(มีเฉพาะไฟล์สำหรับรันจริง — ไม่ติด `docs/`, `tests/`, และ `.agents/` ไปด้วย)*
 2. แตกไฟล์ ZIP ออกมา
 3. ดับเบิลคลิกไฟล์ **`run.bat`** ระบบจะเปิด Local Server และเด้งหน้าเว็บ Dashboard ขึ้นมาให้ทันที
 

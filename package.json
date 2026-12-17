@@ -6,6 +6,13 @@
   "bin": {
     "ai-skill-hub": "./src/server.js"
   },
+  "files": [
+    "src/",
+    "catalog.json",
+    "run.bat",
+    "README.md",
+    "README.th.md"
+  ],
   "type": "module",
   "license": "MIT",
   "repository": {
