@@ -54,17 +54,26 @@
 
 ## วิธีเริ่มต้นใช้งาน
 
+ไม่ว่าจะเลือกวิธีไหน ทุกวิธีจะเปิดหน้า **Precision HUD Dashboard** ตัวเดียวกันบนเครื่องของคุณครับ:
+
+### วิธีที่ 1: รันด้วยคำสั่งเดียวผ่าน `npx` (ไม่ต้อง Clone, ไม่ต้องโหลด ZIP)
+```bash
+npx --yes github:ballsincekid-hub/ai-skill-hub
+```
+ระบบจะสตาร์ท Local Server และเปิดเบราว์เซอร์ให้อัตโนมัติ
+
+### วิธีที่ 2: ดาวน์โหลดไฟล์ ZIP (ไม่ต้องใช้ Git / ไม่ต้องเปิด Terminal)
+1. [**กดดาวน์โหลด ZIP (main)**](https://github.com/ballsincekid-hub/ai-skill-hub/archive/refs/heads/main.zip)
+2. แตกไฟล์ ZIP ออกมา
+3. ดับเบิลคลิกไฟล์ **`run.bat`** ระบบจะเปิด Local Server และเด้งหน้าเว็บ Dashboard ขึ้นมาให้ทันที
+
+### วิธีที่ 3: Git Clone (สำหรับนักพัฒนาหรือผู้ที่ต้องการเพิ่มสกิลเข้า Catalog)
 ```bash
 git clone https://github.com/ballsincekid-hub/ai-skill-hub.git
 cd ai-skill-hub
 ```
-
-- **บน Windows:** ดับเบิลคลิกไฟล์ **`run.bat`** ระบบจะเปิด Local Server และเด้งหน้าเว็บ Dashboard ขึ้นมาให้ทันที
-- **ผ่าน Terminal:**
-  ```bash
-  npm start
-  ```
-  จากนั้นเปิดเบราว์เซอร์ไปที่ `http://127.0.0.1:3456`
+- **บน Windows:** ดับเบิลคลิก **`run.bat`**
+- **ผ่าน Terminal:** `npm start` (จากนั้นเปิด `http://127.0.0.1:3456`)
 
 ---
 

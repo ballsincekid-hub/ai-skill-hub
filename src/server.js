@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
@@ -401,10 +402,19 @@ function openBrowser(url) {
   }
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === __filename;
+const isMain = (() => {
+  if (!process.argv[1]) return false;
+  try {
+    return fs.realpathSync(process.argv[1]) === fs.realpathSync(__filename);
+  } catch {
+    return path.resolve(process.argv[1]) === __filename;
+  }
+})();
+
 if (isMain) {
   const preferredPort = Number(process.env.PORT) || 3456;
-  const shouldOpen = process.argv.includes('--open');
+  const invokedAsBin = path.basename(process.argv[1] || '').toLowerCase().includes('ai-skill-hub');
+  const shouldOpen = !process.argv.includes('--no-open') && (process.argv.includes('--open') || invokedAsBin);
   const server = createAppServer();
 
   const startListening = (port) => {

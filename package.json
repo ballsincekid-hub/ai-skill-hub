@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "Stateful AI Skill Manager & Local Dashboard for syncing curated AI coding agent skills.",
   "main": "src/server.js",
+  "bin": {
+    "ai-skill-hub": "./src/server.js"
+  },
   "type": "module",
   "license": "MIT",
   "repository": {

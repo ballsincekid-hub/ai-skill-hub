@@ -54,17 +54,26 @@ If you use multiple AI coding agents on the same machine (Antigravity / Gemini, 
 
 ## Quick Start
 
+All methods launch the exact same **Precision HUD Dashboard** locally on your machine:
+
+### Option 1: One-Line Run via `npx` (No Clone, No ZIP)
+```bash
+npx --yes github:ballsincekid-hub/ai-skill-hub
+```
+Starts the local server and opens your browser automatically.
+
+### Option 2: Download ZIP (No Git, Windows One-Click)
+1. [**Download ZIP (main)**](https://github.com/ballsincekid-hub/ai-skill-hub/archive/refs/heads/main.zip)
+2. Extract the ZIP folder.
+3. Double-click **`run.bat`** — it starts the local server and opens your browser automatically.
+
+### Option 3: Git Clone (Recommended for Contributors / Curators)
 ```bash
 git clone https://github.com/ballsincekid-hub/ai-skill-hub.git
 cd ai-skill-hub
 ```
-
-- **Windows:** Double-click **`run.bat`** — it starts the local server and opens the dashboard in your default browser.
-- **CLI / Cross-platform:**
-  ```bash
-  npm start
-  ```
-  Then open `http://127.0.0.1:3456` in your browser.
+- **Windows:** Double-click **`run.bat`**
+- **CLI / Cross-platform:** `npm start` (then open `http://127.0.0.1:3456`)
 
 ---
 
