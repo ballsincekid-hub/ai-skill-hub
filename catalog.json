@@ -160,6 +160,56 @@
         "rea-tool-design",
         "reverse-engineer-anything"
       ]
+    },
+    {
+      "id": "open-pencil",
+      "name": "open-pencil",
+      "category": "ui-ux",
+      "description": "สกิลใช้งาน Open Pencil (AI-native design editor / Open-source Figma alternative) สำหรับออกแบบ UI",
+      "repoUrl": "https://github.com/open-pencil/open-pencil",
+      "branch": "master",
+      "strategy": "single",
+      "subpath": "skills/open-pencil"
+    },
+    {
+      "id": "aipass-bridge-coordinator",
+      "name": "aipass-bridge-coordinator",
+      "category": "workflow",
+      "description": "สกิลเชื่อมโน้ตใน Obsidian เข้ากับระบบ AiPASS เพื่อประสานงานและจัดการข้อมูลข้ามแพลตฟอร์ม",
+      "repoUrl": "https://github.com/Naovaf1/aipass-bridge-coordinator",
+      "branch": "main",
+      "strategy": "single",
+      "subpath": "skills/aipass-bridge-coordinator"
+    },
+    {
+      "id": "mobile-agent-testers",
+      "name": "mobile-agent-testers",
+      "category": "workflow",
+      "description": "สกิลตั้งค่า AI Agent สำหรับทดสอบแอปมือถืออัตโนมัติ (จำลองการใช้งานจริงบนหลายอุปกรณ์)",
+      "repoUrl": "https://github.com/pierridotite/mobile-agent-testers",
+      "branch": "main",
+      "strategy": "single",
+      "subpath": "plugins/mobile-agent-testers/skills/setup"
+    },
+    {
+      "id": "archify",
+      "name": "archify",
+      "category": "workflow",
+      "description": "ชุดสกิลแปลงไอเดีย แผนงาน หรือ Codebase ให้เป็น Interactive Diagram, สรุปหน้าเดียว และตรวจสถาปัตยกรรม",
+      "repoUrl": "https://github.com/tt-a1i/archify",
+      "branch": "main",
+      "strategy": "pack",
+      "packSkillsDir": ".agents/skills",
+      "detectMarkerSkills": [
+        "archify-review",
+        "archify-tuning"
+      ],
+      "knownPackSkills": [
+        "archify-review",
+        "archify-tuning",
+        "simplify-codebase",
+        "test-value"
+      ]
     }
   ]
 }
