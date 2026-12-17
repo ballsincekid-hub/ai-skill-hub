@@ -2,9 +2,14 @@
 
 # ai-skill-hub
 
-**Stateful AI Skill Manager & Local Dashboard for syncing curated AI coding agent skills across your machine.**
+**Stateful AI Skill Manager & Local Dashboard**
 
-English | [ภาษาไทย](README.th.md)
+[![Node.js](https://img.shields.io/badge/Node.js-18%2B-10B981?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Dependencies](https://img.shields.io/badge/Dependencies-Zero-0EA5E9?style=flat-square)](#overview)
+[![License](https://img.shields.io/badge/License-MIT-64748B?style=flat-square)](package.json)
+[![Release ZIP](https://img.shields.io/badge/Download-Runtime%20ZIP-38BDF8?style=flat-square)](https://github.com/ballsincekid-hub/ai-skill-hub/releases/latest/download/ai-skill-hub-win.zip)
+
+**English** · [ภาษาไทย](README.th.md)
 
 </div>
 
@@ -12,19 +17,53 @@ English | [ภาษาไทย](README.th.md)
 
 ## Overview
 
-If you use multiple AI coding agents on the same machine (Antigravity / Gemini, Claude Code, Codex, Cursor, GitHub Copilot, Windsurf, OpenCode), keeping your favorite skills in sync across all of them manually is tedious.
+`ai-skill-hub` is a zero-dependency local web dashboard for managing and synchronizing `SKILL.md`-based AI coding agent skills across multiple agents installed on the same machine.
 
-**`ai-skill-hub`** solves this with a zero-dependency local web dashboard. Clone the repository, double-click `run.bat` (or run `npm start`), and manage your curated skill catalog from a single **Precision HUD Matrix**:
+### Key Capabilities
 
-- **Zero-Dependency & Instant Launch:** Built purely with Node.js built-in modules (`node:http`, `node:fs`, `node:child_process`). No `npm install` or build step required.
-- **Real Local Detection:** Automatically scans your home directory and displays only the AI agents actually installed on your machine.
-- **Declarative Two-Way Sync:**
-  - Pre-checks skills that are already installed on disk.
-  - Check to install the latest version directly from each skill's upstream GitHub repository.
-  - Uncheck to cleanly uninstall (including multi-skill packs like `superpowers` or `ui-ux-pro-max`) without leaving orphaned files or touching unrelated skills.
-- **Frontmatter Compatibility Normalizer:** Automatically ensures `SKILL.md` YAML frontmatter includes valid `name` and `description` fields for cross-agent compatibility.
-- **GitHub Discover (Trending Top 10 & Search):** Browse top 10 trending AI agent skills on GitHub by Day / Week / Month / Year, or search all of GitHub by keyword or `owner/repo` (`topic:agent-skills` + `topic:skills`), then add to your catalog or install immediately.
-- **Update Checker:** Compare installed commit SHAs against upstream GitHub branches with one click.
+| Capability | Description |
+|---|---|
+| **Zero-Dependency Server** | Built exclusively with Node.js built-in modules (`node:http`, `node:fs/promises`, `node:child_process`). No `npm install` or build step. |
+| **Local Agent Detection** | Scans the user home directory and displays only the AI agents present on the machine, with persistent column visibility preferences. |
+| **Declarative Two-Way Sync** | Reflects current on-disk installation state, installs latest snapshots from upstream GitHub repositories, and cleanly removes selected skills or multi-skill packs. |
+| **Frontmatter Normalization** | Validates and normalizes `SKILL.md` YAML frontmatter (`name` and `description`) during installation for cross-agent compatibility. |
+| **GitHub Discover & Search** | Fetches Top 10 trending `agent-skills` repositories by day, week, month, or year, and searches GitHub repositories by keyword or `owner/repo`. |
+| **Update Verification** | Compares installed commit SHAs against upstream GitHub branches via `git ls-remote` or the GitHub API. |
+
+---
+
+## Requirements
+
+- **Node.js 18+** ([nodejs.org](https://nodejs.org/))
+- **Git** *(optional; when absent, the fetcher downloads GitHub ZIP archives over HTTPS and extracts them with system `tar`)*
+
+---
+
+## Usage
+
+### 1. Run via `npx`
+
+```bash
+npx --yes github:ballsincekid-hub/ai-skill-hub
+```
+
+Starts the local HTTP server and opens the dashboard in the default browser.
+
+### 2. Run from Runtime ZIP (Windows)
+
+1. Download [`ai-skill-hub-win.zip`](https://github.com/ballsincekid-hub/ai-skill-hub/releases/latest/download/ai-skill-hub-win.zip) *(contains runtime files only; excludes `docs/`, `tests/`, and `.agents/`)*.
+2. Extract the archive.
+3. Run `run.bat`.
+
+### 3. Run from Source
+
+```bash
+git clone https://github.com/ballsincekid-hub/ai-skill-hub.git
+cd ai-skill-hub
+npm start
+```
+
+On Windows, `run.bat` can also be used to start the server and open `http://127.0.0.1:3456`.
 
 ---
 
@@ -32,7 +71,7 @@ If you use multiple AI coding agents on the same machine (Antigravity / Gemini, 
 
 | Agent | Detection Path | Global Skills Directory |
 |---|---|---|
-| **Antigravity / Gemini** | `~/.gemini/config` or `~/.gemini` | `~/.gemini/config/skills` (plus `plugins/` for packs) |
+| **Antigravity / Gemini** | `~/.gemini/config` or `~/.gemini` | `~/.gemini/config/skills` *(and `plugins/` for packs)* |
 | **Claude Code** | `~/.claude` | `~/.claude/skills` |
 | **Codex** | `~/.codex` | `~/.codex/skills` |
 | **Cursor** | `~/.cursor` | `~/.cursor/skills` |
@@ -45,66 +84,30 @@ If you use multiple AI coding agents on the same machine (Antigravity / Gemini, 
 
 ---
 
-## Prerequisites
-
-- **Node.js 18+** ([Download Node.js](https://nodejs.org/))
-- **Git** (recommended for fast shallow clones; falls back automatically to HTTPS ZIP + Windows `tar` if Git is not installed)
-
----
-
-## Quick Start
-
-All methods launch the exact same **Precision HUD Dashboard** locally on your machine:
-
-### Option 1: One-Line Run via `npx` (No Clone, No ZIP)
-```bash
-npx --yes github:ballsincekid-hub/ai-skill-hub
-```
-Starts the local server and opens your browser automatically.
-
-### Option 2: Download Runtime ZIP (No Git, Windows One-Click)
-1. [**Download `ai-skill-hub-win.zip` (Latest Runtime)**](https://github.com/ballsincekid-hub/ai-skill-hub/releases/latest/download/ai-skill-hub-win.zip) *(contains only runtime files — excludes `docs/`, `tests/`, and `.agents/`)*
-2. Extract the ZIP folder.
-3. Double-click **`run.bat`** — it starts the local server and opens your browser automatically.
-
-### Option 3: Git Clone (Recommended for Contributors / Curators)
-```bash
-git clone https://github.com/ballsincekid-hub/ai-skill-hub.git
-cd ai-skill-hub
-```
-- **Windows:** Double-click **`run.bat`**
-- **CLI / Cross-platform:** `npm start` (then open `http://127.0.0.1:3456`)
-
----
-
 ## Project Structure
 
 ```text
 ai-skill-hub/
-├── run.bat                         # One-click Windows launcher
-├── catalog.json                    # Curated skill categories & upstream GitHub sources
-├── package.json                    # Project metadata & scripts (zero dependencies)
+├── run.bat                         # Windows launcher
+├── catalog.json                    # Curated skill categories and upstream sources
+├── package.json                    # Package metadata, bin entry, and file whitelist
+├── AGENTS.md                       # Repository engineering and release guidelines
 ├── src/
-│   ├── server.js                   # Local HTTP server & JSON API
+│   ├── server.js                   # Local HTTP server and JSON API
 │   ├── agents.js                   # Global AI agent detector
-│   ├── catalog.js                  # Catalog loader & validator
-│   ├── github-fetcher.js           # Upstream GitHub fetch & SHA checker
-│   ├── trending.js                 # GitHub Trending Top 10, search & repo classifier
-│   ├── installer.js                # Atomic install, frontmatter normalizer, uninstall
+│   ├── catalog.js                  # Catalog loader and schema validator
+│   ├── github-fetcher.js           # Upstream GitHub fetch and commit SHA checker
+│   ├── trending.js                 # GitHub Trending, search, and repo classifier
+│   ├── installer.js                # Async atomic installer, normalizer, uninstaller
 │   └── public/                     # Precision HUD web dashboard (Vanilla HTML/CSS/JS)
-├── .agents/skills/add-hub-skill/   # Project skill for adding new skills to catalog.json
-└── tests/                          # Automated unit & integration tests
+├── .agents/skills/add-hub-skill/   # Project skill for adding entries to catalog.json
+├── .github/workflows/release.yml   # Automated runtime ZIP build and release workflow
+└── tests/                          # Automated unit and integration tests
 ```
 
 ---
 
-## Adding New Skills to the Catalog
-
-This repository includes a built-in project skill at [`.agents/skills/add-hub-skill/SKILL.md`](.agents/skills/add-hub-skill/SKILL.md). When opening this repo in an AI coding agent, simply paste a GitHub skill URL and ask it to add the skill to `catalog.json`, then commit and push.
-
----
-
-## Running Tests
+## Testing
 
 ```bash
 npm test

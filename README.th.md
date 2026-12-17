@@ -2,29 +2,63 @@
 
 # ai-skill-hub
 
-**คลังสกิลคัดสรรและแผงควบคุมการติดตั้งกลาง (Stateful AI Skill Manager) สำหรับซิงก์สกิลไปยัง AI Coding Agents หลายค่ายในเครื่องเดียว**
+**ระบบจัดการและซิงก์สกิลสำหรับ AI Coding Agents จากศูนย์กลาง (Stateful AI Skill Manager)**
 
-[English](README.md) | ภาษาไทย
+[English](README.md) · **ภาษาไทย**
 
 </div>
 
 ---
 
-## ภาพรวม (Overview)
+## ภาพรวมระบบ
 
-หากคุณใช้ AI Coding Agents หลายค่ายในเครื่องเดียวกัน (เช่น Antigravity / Gemini, Claude Code, Codex, Cursor, GitHub Copilot, Windsurf, OpenCode) การตามลงสกิลชุดโปรดทีละค่ายหรือเวลาเปลี่ยนเครื่องใหม่มักยุ่งยากและไม่เท่ากัน
+`ai-skill-hub` เป็น Local Web Dashboard แบบ Zero-Dependency สำหรับจัดการและซิงก์สกิลมาตรฐาน `SKILL.md` ไปยัง AI Coding Agents หลายค่ายที่ติดตั้งอยู่บนเครื่องเดียวกัน
 
-**`ai-skill-hub`** ช่วยแก้ปัญหานี้ด้วยหน้าเว็บ Local Dashboard ที่ไม่ต้องลง `npm install` หรือ Build ใดๆ เพียงโคลนโปรเจคแล้วดับเบิลคลิก `run.bat` ก็สามารถจัดการสกิลทั้งหมดได้จากหน้า **Precision HUD Matrix** หน้าเดียว:
+### ความสามารถหลัก
 
-- **Zero-Dependency เปิดติดทันที:** พัฒนาด้วย Built-in Modules ของ Node.js ล้วน ไม่ต้องโหลด `node_modules`
-- **ตรวจจับเฉพาะ AI ที่มีในเครื่องจริง:** สแกนหา AI Agents ระดับ Global ในเครื่อง และแสดงเฉพาะค่ายที่ติดตั้งอยู่
-- **ซิงก์สองทางแบบแม่นยำ (Declarative Two-Way Sync):**
-  - เปิดมาตรวจเจอสกิลที่ลงไว้แล้วจะติ๊กถูกให้อัตโนมัติ
-  - ติ๊กเพิ่มแล้วกด Save เพื่อดึงเวอร์ชันล่าสุดจาก GitHub ต้นทางมาติดตั้ง
-  - ติ๊กออกเพื่อถอนการติดตั้งอย่างสะอาด (รวมถึงสกิลแบบแพ็กอย่าง `superpowers` หรือ `ui-ux-pro-max`) โดยไม่แตะต้องสกิลอื่นของผู้ใช้
-- **ปรับ Frontmatter อัตโนมัติ:** ตรวจสอบและเติม `name` กับ `description` ใน `SKILL.md` ให้ถูกต้องตามมาตรฐานทุกค่าย
-- **หาสกิลจาก GitHub (Trending Top 10 & Search):** ดูอันดับสกิล AI มาแรง Top 10 แยกตาม วัน / สัปดาห์ / เดือน / ปี หรือค้นหาสกิลทั่ว GitHub ด้วยคำค้นหา / `owner/repo` แล้วกดเพิ่มเข้า Catalog หรือติดตั้งลงทุก AI ได้ทันที
-- **เช็คอัปเดตล่าสุด:** เทียบ Commit SHA กับ GitHub ต้นทางได้ในคลิกเดียว
+| หัวข้อ | รายละเอียด |
+|---|---|
+| **Zero-Dependency Server** | พัฒนาด้วย Built-in Modules ของ Node.js ล้วน (`node:http`, `node:fs/promises`, `node:child_process`) ไม่มีขั้นตอน `npm install` หรือ Build |
+| **ตรวจจับ AI ในเครื่อง** | สแกนโฟลเดอร์ระดับ Global เพื่อแสดงเฉพาะค่าย AI ที่ติดตั้งอยู่จริง พร้อมระบบเลือกและบันทึกการแสดงผลรายค่าย |
+| **ซิงก์สองทางแบบแม่นยำ** | แสดงสถานะการติดตั้งจริงบนดิสก์ ติดตั้งเวอร์ชันล่าสุดจาก GitHub ต้นทาง และถอนการติดตั้ง (รวมถึงแพ็กย่อย) โดยไม่กระทบสกิลอื่น |
+| **ปรับ Frontmatter อัตโนมัติ** | ตรวจสอบและปรับ YAML Frontmatter (`name` และ `description`) ใน `SKILL.md` ระหว่างติดตั้งให้ตรงตามมาตรฐานแต่ละค่าย |
+| **ค้นหาสกิลจาก GitHub** | แสดงอันดับสกิล `agent-skills` ยอดนิยม 10 อันดับแยกตาม วัน / สัปดาห์ / เดือน / ปี และค้นหา Repo ทั่ว GitHub ด้วยคำค้นหาหรือ `owner/repo` |
+| **ตรวจสอบเวอร์ชัน** | เปรียบเทียบ Commit SHA ที่ติดตั้งไว้กับ Branch ต้นทางบน GitHub ผ่าน `git ls-remote` หรือ GitHub API |
+
+---
+
+## ข้อกำหนดของระบบ
+
+- **Node.js 18 ขึ้นไป** ([nodejs.org](https://nodejs.org/))
+- **Git** *(ทางเลือก; หากไม่มีในเครื่อง ระบบจะดาวน์โหลดไฟล์ ZIP จาก GitHub ผ่าน HTTPS และแตกไฟล์ด้วยคำสั่ง `tar` ของระบบ)*
+
+---
+
+## วิธีใช้งาน
+
+### 1. รันผ่าน `npx`
+
+```bash
+npx --yes github:ballsincekid-hub/ai-skill-hub
+```
+
+คำสั่งนี้จะสตาร์ท Local HTTP Server และเปิดหน้า Dashboard ในเบราว์เซอร์อัตโนมัติ
+
+### 2. รันจากไฟล์ Runtime ZIP (Windows)
+
+1. ดาวน์โหลด [`ai-skill-hub-win.zip`](https://github.com/ballsincekid-hub/ai-skill-hub/releases/latest/download/ai-skill-hub-win.zip) *(มีเฉพาะไฟล์สำหรับรันระบบ ไม่รวม `docs/`, `tests/` และ `.agents/`)*
+2. แตกไฟล์ออกจาก Archive
+3. ดับเบิลคลิกไฟล์ `run.bat`
+
+### 3. รันจากซอร์สโค้ด
+
+```bash
+git clone https://github.com/ballsincekid-hub/ai-skill-hub.git
+cd ai-skill-hub
+npm start
+```
+
+บน Windows สามารถเปิดผ่าน `run.bat` เพื่อสตาร์ท Server และเปิด `http://127.0.0.1:3456` ได้เช่นกัน
 
 ---
 
@@ -32,7 +66,7 @@
 
 | ค่าย AI | โฟลเดอร์ที่ใช้ตรวจจับ | โฟลเดอร์ติดตั้งสกิล (Global) |
 |---|---|---|
-| **Antigravity / Gemini** | `~/.gemini/config` หรือ `~/.gemini` | `~/.gemini/config/skills` (และ `plugins/` สำหรับสกิลแบบ Pack) |
+| **Antigravity / Gemini** | `~/.gemini/config` หรือ `~/.gemini` | `~/.gemini/config/skills` *(และ `plugins/` สำหรับแพ็ก)* |
 | **Claude Code** | `~/.claude` | `~/.claude/skills` |
 | **Codex** | `~/.codex` | `~/.codex/skills` |
 | **Cursor** | `~/.cursor` | `~/.cursor/skills` |
@@ -45,66 +79,30 @@
 
 ---
 
-## สิ่งที่ต้องมีในเครื่อง
-
-- **Node.js 18 ขึ้นไป** ([ดาวน์โหลด Node.js](https://nodejs.org/))
-- **Git** (แนะนำสำหรับ `git clone` แบบเร็ว หากไม่มีระบบจะสลับไปโหลดไฟล์ ZIP จาก GitHub แล้วแตกไฟล์ด้วย `tar` ของ Windows อัตโนมัติ)
-
----
-
-## วิธีเริ่มต้นใช้งาน
-
-ไม่ว่าจะเลือกวิธีไหน ทุกวิธีจะเปิดหน้า **Precision HUD Dashboard** ตัวเดียวกันบนเครื่องของคุณครับ:
-
-### วิธีที่ 1: รันด้วยคำสั่งเดียวผ่าน `npx` (ไม่ต้อง Clone, ไม่ต้องโหลด ZIP)
-```bash
-npx --yes github:ballsincekid-hub/ai-skill-hub
-```
-ระบบจะสตาร์ท Local Server และเปิดเบราว์เซอร์ให้อัตโนมัติ
-
-### วิธีที่ 2: ดาวน์โหลดไฟล์ ZIP เฉพาะตัวรัน (ไม่ต้องใช้ Git / ไม่ต้องเปิด Terminal)
-1. [**กดดาวน์โหลด `ai-skill-hub-win.zip` (เฉพาะไฟล์สำหรับใช้งาน)**](https://github.com/ballsincekid-hub/ai-skill-hub/releases/latest/download/ai-skill-hub-win.zip) *(มีเฉพาะไฟล์สำหรับรันจริง — ไม่ติด `docs/`, `tests/`, และ `.agents/` ไปด้วย)*
-2. แตกไฟล์ ZIP ออกมา
-3. ดับเบิลคลิกไฟล์ **`run.bat`** ระบบจะเปิด Local Server และเด้งหน้าเว็บ Dashboard ขึ้นมาให้ทันที
-
-### วิธีที่ 3: Git Clone (สำหรับนักพัฒนาหรือผู้ที่ต้องการเพิ่มสกิลเข้า Catalog)
-```bash
-git clone https://github.com/ballsincekid-hub/ai-skill-hub.git
-cd ai-skill-hub
-```
-- **บน Windows:** ดับเบิลคลิก **`run.bat`**
-- **ผ่าน Terminal:** `npm start` (จากนั้นเปิด `http://127.0.0.1:3456`)
-
----
-
 ## โครงสร้างโปรเจค
 
 ```text
 ai-skill-hub/
-├── run.bat                         # ไฟล์ดับเบิลคลิกรันบน Windows
+├── run.bat                         # ตัวเปิดใช้งานบน Windows
 ├── catalog.json                    # สารบัญหมวดหมู่และรายชื่อสกิลคัดสรร
-├── package.json                    # ข้อมูลโปรเจคและคำสั่งรัน/เทสต์ (ไม่มี dependencies)
+├── package.json                    # ข้อมูลแพ็กเกจ, bin entry และรายการไฟล์สำหรับเผยแพร่
+├── AGENTS.md                       # กฎและแนวทางการพัฒนาประจำโปรเจค
 ├── src/
 │   ├── server.js                   # Local HTTP Server และ JSON API
-│   ├── agents.js                   # ตัวตรวจจับ AI Agents ในเครื่อง
-│   ├── catalog.js                  # ตัวโหลดและตรวจสอบ catalog.json
-│   ├── github-fetcher.js           # ตัวดึงไฟล์ล่าสุดและเช็ค Commit SHA จาก GitHub
-│   ├── trending.js                 # ตัวดึง Trending Top 10, ค้นหาสกิล และวิเคราะห์โครงสร้าง Repo
-│   ├── installer.js                # ตัวติดตั้งแบบ Atomic, ปรับ Frontmatter และถอนการติดตั้ง
+│   ├── agents.js                   # ตัวตรวจจับ AI Agents ระดับ Global
+│   ├── catalog.js                  # ตัวโหลดและตรวจสอบความถูกต้องของ catalog.json
+│   ├── github-fetcher.js           # ตัวดึงไฟล์ล่าสุดและตรวจสอบ Commit SHA
+│   ├── trending.js                 # ตัวดึง Trending Top 10, ค้นหา และวิเคราะห์โครงสร้าง Repo
+│   ├── installer.js                # ตัวติดตั้งแบบ Async Atomic, ปรับ Frontmatter และถอนการติดตั้ง
 │   └── public/                     # หน้าเว็บ Precision HUD Dashboard (Vanilla HTML/CSS/JS)
-├── .agents/skills/add-hub-skill/   # Project Skill สำหรับให้ AI ช่วยเพิ่มสกิลใหม่เข้า catalog.json
+├── .agents/skills/add-hub-skill/   # Project Skill สำหรับเพิ่มรายการใน catalog.json
+├── .github/workflows/release.yml   # Workflow สร้างและเผยแพร่ Runtime ZIP อัตโนมัติ
 └── tests/                          # ชุดทดสอบอัตโนมัติ (node --test)
 ```
 
 ---
 
-## การเพิ่มสกิลใหม่เข้าโปรเจค
-
-โปรเจคนี้มี Project Skill ประจำโปรเจคอยู่ที่ [`.agents/skills/add-hub-skill/SKILL.md`](.agents/skills/add-hub-skill/SKILL.md) เมื่อเปิดโฟลเดอร์โปรเจคใน AI Coding Agent คุณสามารถส่งลิงก์ GitHub ของสกิลใหม่ให้ AI ช่วยวิเคราะห์และเพิ่มลง `catalog.json` แล้ว `git commit` & `git push` ได้ทันที
-
----
-
-## การรันชุดทดสอบ (Tests)
+## การรันชุดทดสอบ
 
 ```bash
 npm test
