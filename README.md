@@ -162,3 +162,11 @@ ai-skill-hub/
 ```bash
 npm test
 ```
+
+---
+
+## Disclaimer
+
+- The skills listed in `catalog.json` belong to their respective authors and are governed by the licenses in their own repositories. This project only lists them and fetches them directly from GitHub onto your machine; it does not host or redistribute their files.
+- Agent names and logos are trademarks of their respective owners, used only to identify compatible tools. This project is not affiliated with or endorsed by them.
+- Skills are instructions that your AI agent will follow. Review a skill before installing it. The software is provided "as is", without warranty (see [LICENSE](LICENSE)).
