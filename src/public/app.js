@@ -19,6 +19,28 @@ function safeGitHubUrl(url) {
   return '#';
 }
 
+function getAgentLogoHtml(agentId) {
+  const cdnIcons = {
+    antigravity: 'gemini-color',
+    claude: 'claude-color',
+    codex: 'openai',
+    cursor: 'cursor',
+    copilot: 'copilot-color',
+    windsurf: 'windsurf',
+    opencode: 'opencode',
+    zcode: 'zhipu-color',
+    cline: 'cline',
+    roo: 'roocode',
+    trae: 'trae-color',
+    goose: 'goose'
+  };
+  const fallbackSvg = getAgentLogoSvg(agentId);
+  const iconName = cdnIcons[agentId];
+  if (!iconName) return fallbackSvg;
+  const src = `https://unpkg.com/@lobehub/icons-static-svg@latest/icons/${iconName}.svg`;
+  return `<img src="${src}" alt="${escapeHtml(agentId)}" onerror="this.parentNode.innerHTML=decodeURIComponent('${encodeURIComponent(fallbackSvg)}')" />`;
+}
+
 function getAgentLogoSvg(agentId) {
   const logos = {
     antigravity: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z"/></svg>`,
@@ -251,7 +273,7 @@ function renderAgentHud() {
     .map(
       (a) => `
       <div class="hud-stat">
-        <div class="hud-agent-logo" aria-hidden="true">${getAgentLogoSvg(a.id)}</div>
+        <div class="hud-agent-logo" aria-hidden="true">${getAgentLogoHtml(a.id)}</div>
         <div class="hud-stat-info">
           <div class="hud-stat-name mono" title="${escapeHtml(a.fullName)}">${escapeHtml(a.fullName)}</div>
           <div class="hud-stat-path mono" title="${escapeHtml(a.displayPath)}">${escapeHtml(a.displayPath)}</div>
