@@ -6,7 +6,7 @@
 
 [![Node.js](https://img.shields.io/badge/Node.js-18%2B-10B981?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org/)
 [![Dependencies](https://img.shields.io/badge/Dependencies-Zero-0EA5E9?style=flat-square)](#ภาพรวมระบบ)
-[![License](https://img.shields.io/badge/License-MIT-64748B?style=flat-square)](package.json)
+[![License](https://img.shields.io/badge/License-MIT-64748B?style=flat-square)](LICENSE)
 
 <br>
 

@@ -11,7 +11,8 @@
     "catalog.json",
     "run.bat",
     "README.md",
-    "README.th.md"
+    "README.th.md",
+    "LICENSE"
   ],
   "type": "module",
   "license": "MIT",
