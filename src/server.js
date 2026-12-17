@@ -25,8 +25,30 @@ const MIME_TYPES = {
   '.svg': 'image/svg+xml'
 };
 
-const CATALOG_STARS_TTL_MS = 15 * 60 * 1000;
-let catalogStarsCache = { fetchedAt: 0, stars: {} };
+const CATALOG_STARS_TTL_MS = 60 * 60 * 1000; // 1 hour
+const STARS_CACHE_FILE = path.join(os.tmpdir(), 'ai-skill-hub-stars-cache.json');
+
+function readStarsCache() {
+  try {
+    if (fs.existsSync(STARS_CACHE_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(STARS_CACHE_FILE, 'utf8'));
+      if (parsed && typeof parsed.stars === 'object') {
+        return { fetchedAt: parsed.fetchedAt || 0, stars: parsed.stars };
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return { fetchedAt: 0, stars: {} };
+}
+
+function writeStarsCache(cache) {
+  try {
+    fs.writeFileSync(STARS_CACHE_FILE, JSON.stringify(cache), 'utf8');
+  } catch {
+    // ignore
+  }
+}
 
 function sendJson(res, status, data) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -156,16 +178,22 @@ export function createAppServer({ catalogPath = path.join(ROOT_DIR, 'catalog.jso
         return sendJson(res, 200, state);
       }
 
-      // API: GET /api/catalog/stars (cached 15m, non-blocking)
+      // API: GET /api/catalog/stars (cached 1h on disk, non-blocking)
       if (req.method === 'GET' && urlPath === '/api/catalog/stars') {
-        if (Date.now() - catalogStarsCache.fetchedAt < CATALOG_STARS_TTL_MS) {
-          return sendJson(res, 200, { stars: catalogStarsCache.stars, cached: true });
+        const cache = readStarsCache();
+        const catalog = loadCatalog(catalogPath);
+        const missingIds = catalog.skills.filter((s) => typeof cache.stars[s.id] !== 'number');
+
+        if (missingIds.length === 0 && Date.now() - cache.fetchedAt < CATALOG_STARS_TTL_MS) {
+          return sendJson(res, 200, { stars: cache.stars, cached: true });
         }
 
-        const catalog = loadCatalog(catalogPath);
-        const stars = {};
+        const toFetch = Date.now() - cache.fetchedAt >= CATALOG_STARS_TTL_MS ? catalog.skills : missingIds;
+        const freshStars = { ...cache.stars };
+        let fetchedAny = false;
+
         await Promise.all(
-          catalog.skills.map(async (skill) => {
+          toFetch.map(async (skill) => {
             try {
               const { owner, repo } = parseGitHubRepo(skill.repoUrl);
               const resGh = await fetch(`https://api.github.com/repos/${owner}/${repo}`, {
@@ -173,7 +201,10 @@ export function createAppServer({ catalogPath = path.join(ROOT_DIR, 'catalog.jso
               });
               if (resGh.ok) {
                 const info = await resGh.json();
-                stars[skill.id] = info.stargazers_count ?? null;
+                if (typeof info.stargazers_count === 'number') {
+                  freshStars[skill.id] = info.stargazers_count;
+                  fetchedAny = true;
+                }
               }
             } catch {
               // Ignore individual lookup failures
@@ -181,8 +212,12 @@ export function createAppServer({ catalogPath = path.join(ROOT_DIR, 'catalog.jso
           })
         );
 
-        catalogStarsCache = { fetchedAt: Date.now(), stars };
-        return sendJson(res, 200, { stars, cached: false });
+        const nextCache = {
+          fetchedAt: fetchedAny ? Date.now() : cache.fetchedAt,
+          stars: freshStars
+        };
+        if (fetchedAny) writeStarsCache(nextCache);
+        return sendJson(res, 200, { stars: freshStars, cached: !fetchedAny });
       }
 
       // API: POST /api/prefs
